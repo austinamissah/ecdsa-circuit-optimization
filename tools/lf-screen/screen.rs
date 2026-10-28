@@ -51,10 +51,15 @@
 //!   rm src/bin/lf_screen.rs
 //!
 //! Usage:
-//!   lf_screen --ops ops.bin --from <n> --count <k> [--threads T] [--out survivors.txt] [--verbose]
+//!   lf_screen --ops ops.bin --from <n> --count <k> [--threads T] [--out survivors.txt] [--verbose] [--progress S]
 //!   lf_screen --ops ops.bin --nonce <n> [--nonce <n> ...] --full     # walk failures per nonce, no early abort
 //!   lf_screen --ops ops.bin --nonce <n> --dump                       # one line per shot, failure sites
 //!   lf_screen --walks <k> [--seed s]                                 # random denominators, failure rate
+//!
+//! A range run prints a `PROGRESS` line to stderr every `--progress` seconds (default 60, 0 for none) with the
+//! count screened, the rate, the survivors so far and `resume_from`: every nonce below it is finished, so a
+//! stopped run restarts with `--from <resume_from>` and `--count` reduced by the difference; it repeats the few
+//! nonces that were in flight and skips none.
 //!
 //! `ops.bin` must be the stream built from the tree whose `leapfrog.rs` is read
 //! (`--src`, default `src/point_add`): the seed is a hash of the whole stream.
@@ -1052,10 +1057,13 @@ fn main() {
     let mut out_path: Option<String> = None;
     let mut explicit: Vec<u64> = Vec::new();
     let mut verbose = false;
+    // seconds between PROGRESS lines on stderr; 0 turns them off
+    let mut progress: u64 = 60;
     let mut full = false;
     let mut dump = false;
     let mut walks: Option<u64> = None;
     let mut seed: u64 = 1;
+    let mut pairs: Option<String> = None;
 
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
@@ -1069,10 +1077,12 @@ fn main() {
             "--out" => out_path = Some(next()),
             "--nonce" => explicit.push(next().parse().expect("--nonce")),
             "--verbose" => verbose = true,
+            "--progress" => progress = next().parse().expect("--progress"),
             "--full" => full = true,
             "--dump" => dump = true,
             "--walks" => walks = Some(next().parse().expect("--walks")),
             "--seed" => seed = next().parse().expect("--seed"),
+            "--pairs" => pairs = Some(next()),
             other => panic!("unknown argument {other}"),
         }
     }
@@ -1102,6 +1112,20 @@ fn main() {
         return;
     }
 
+    if let Some(path) = pairs {
+        // A TSV with a header and tx, ox, x3 in hex as columns 2 to 4 (the paydump layout): the walk verdicts per row.
+        println!("shot\tdiv\tmul");
+        for line in std::fs::read_to_string(&path).expect("--pairs").lines().skip(1) {
+            let c: Vec<&str> = line.split('\t').collect();
+            let h = |s: &str| fe_from_u256(U256::from_str_radix(s, 16).expect("hex"));
+            let s = Shot { tx: h(c[1]), ox: h(c[2]), x3: h(c[3]) };
+            let (d, m) = shot_walks(&p_w, &s);
+            let site = |x: Result<(), Fail>| x.err().map_or("-", |f| f.site());
+            println!("{}\t{}\t{}", c[0], site(d), site(m));
+        }
+        return;
+    }
+
     let fb = Arc::new(FixedBase::new(fe_from_u256(curve.gx), fe_from_u256(curve.gy)));
     selftest(&curve, &fb).unwrap_or_else(|e| panic!("lf_screen selftest failed: {e}"));
     let t = Arc::new(Transcript::load(&ops_path).unwrap_or_else(|e| panic!("{e}")));
@@ -1114,11 +1138,18 @@ fn main() {
         r.late,
         threads
     );
-    let jobs: Vec<u64> = if explicit.is_empty() { (from..from + count).collect() } else { explicit };
+    // A range is never materialized: at 1e8 nonces the list alone would be 800 MB.
+    let n_jobs: u64 = if explicit.is_empty() { count } else { explicit.len() as u64 };
+    let explicit = Arc::new(explicit);
+    let job = {
+        let explicit = Arc::clone(&explicit);
+        move |i: u64| if explicit.is_empty() { from + i } else { explicit[i as usize] }
+    };
 
     if dump {
         println!("nonce\tshot\ttx\tox\tx3\tdiv\tmul");
-        for &nonce in &jobs {
+        for i in 0..n_jobs {
+            let nonce = job(i);
             for_shots(&t, &fb, nonce, |base, shots| {
                 for (i, s) in shots.iter().enumerate() {
                     let (d, m) = shot_walks(&p_w, s);
@@ -1140,18 +1171,60 @@ fn main() {
     }
 
     let cursor = Arc::new(AtomicU64::new(0));
-    let jobs = Arc::new(jobs);
+    let done = Arc::new(AtomicU64::new(0));
+    let found = Arc::new(AtomicU64::new(0));
+    // the job index each thread is working on, u64::MAX when it has none: every index below the minimum of these
+    // and the cursor is finished, which is what makes `resume_from` safe to restart at
+    let inflight: Arc<Vec<AtomicU64>> = Arc::new((0..threads).map(|_| AtomicU64::new(u64::MAX)).collect());
+    let started = std::time::Instant::now();
+    let finished = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let reporter = (progress > 0).then(|| {
+        let (cursor, done, found, inflight, finished) =
+            (Arc::clone(&cursor), Arc::clone(&done), Arc::clone(&found), Arc::clone(&inflight), Arc::clone(&finished));
+        let job = job.clone();
+        std::thread::spawn(move || {
+            let mut last = std::time::Instant::now();
+            while !finished.load(Ordering::Relaxed) {
+                std::thread::sleep(std::time::Duration::from_millis(200));
+                if last.elapsed().as_secs() < progress {
+                    continue;
+                }
+                last = std::time::Instant::now();
+                let low = inflight.iter().map(|a| a.load(Ordering::Relaxed)).min().unwrap_or(u64::MAX);
+                let next = low.min(cursor.load(Ordering::Relaxed)).min(n_jobs);
+                let (secs, d) = (started.elapsed().as_secs_f64(), done.load(Ordering::Relaxed));
+                let resume = if next < n_jobs { job(next).to_string() } else { "done".to_string() };
+                eprintln!(
+                    "PROGRESS\telapsed={:.0}s\tscreened={d}/{n_jobs}\trate={:.1}/s\tsurvivors={}\tresume_from={resume}",
+                    secs,
+                    d as f64 / secs,
+                    found.load(Ordering::Relaxed)
+                );
+            }
+        })
+    });
+
     let mut handles = Vec::new();
-    for _ in 0..threads {
-        let (t, fb, jobs, cursor) = (Arc::clone(&t), Arc::clone(&fb), Arc::clone(&jobs), Arc::clone(&cursor));
+    for slot in 0..threads {
+        let (t, fb, cursor, done, found, inflight) = (
+            Arc::clone(&t),
+            Arc::clone(&fb),
+            Arc::clone(&cursor),
+            Arc::clone(&done),
+            Arc::clone(&found),
+            Arc::clone(&inflight),
+        );
+        let job = job.clone();
         handles.push(std::thread::spawn(move || {
-            let mut hits: Vec<(u64, usize)> = Vec::new();
+            // per thread: survivors, (nonce, walk-failing shots) in --full mode, and the first-failure shot sum
+            let (mut survivors, mut fulls, mut fail_shots, mut failed) = (Vec::new(), Vec::new(), 0u64, 0u64);
             loop {
-                let i = cursor.fetch_add(1, Ordering::Relaxed) as usize;
-                if i >= jobs.len() {
+                let i = cursor.fetch_add(1, Ordering::Relaxed);
+                if i >= n_jobs {
                     break;
                 }
-                let nonce = jobs[i];
+                inflight[slot].store(i, Ordering::Relaxed);
+                let nonce = job(i);
                 if full {
                     // every shot walked: walk-failing shots per nonce, the model's share of lambda
                     let (mut shots, mut fails, mut div, mut mul) = (0usize, 0usize, 0usize, 0usize);
@@ -1167,43 +1240,59 @@ fn main() {
                     });
                     println!("FULL\t{nonce}\tshots={shots}\twalk_fail={fails}\tdiv={div}\tmul={mul}");
                     let _ = std::io::stdout().flush();
-                    hits.push((nonce, fails));
-                    continue;
-                }
-                match screen(&t, &fb, &p_w, nonce) {
-                    None => {
-                        // flushed: stdout to a pipe is block-buffered, and a survivor should be visible at once
-                        println!("SURVIVOR\t{nonce}");
-                        let _ = std::io::stdout().flush();
-                        hits.push((nonce, usize::MAX));
-                    }
-                    Some(shot) => {
-                        if verbose {
-                            println!("FIRSTFAIL\t{nonce}\t{shot}");
+                    fulls.push(fails);
+                } else {
+                    match screen(&t, &fb, &p_w, nonce) {
+                        None => {
+                            // flushed: stdout to a pipe is block-buffered, and a survivor should be visible at once
+                            println!("SURVIVOR\t{nonce}");
+                            let _ = std::io::stdout().flush();
+                            found.fetch_add(1, Ordering::Relaxed);
+                            survivors.push(nonce);
                         }
-                        hits.push((nonce, shot));
+                        Some(shot) => {
+                            if verbose {
+                                println!("FIRSTFAIL\t{nonce}\t{shot}");
+                            }
+                            fail_shots += shot as u64;
+                            failed += 1;
+                        }
                     }
                 }
+                done.fetch_add(1, Ordering::Relaxed);
+                inflight[slot].store(u64::MAX, Ordering::Relaxed);
             }
-            hits
+            (survivors, fulls, fail_shots, failed)
         }));
     }
-    let mut all: Vec<(u64, usize)> = Vec::new();
+    let (mut survivors, mut fulls, mut fail_shots, mut failed) = (Vec::new(), Vec::new(), 0u64, 0u64);
     for h in handles {
-        all.extend(h.join().expect("screen thread panicked"));
+        let (s, f, fs, n) = h.join().expect("screen thread panicked");
+        survivors.extend(s);
+        fulls.extend(f);
+        fail_shots += fs;
+        failed += n;
     }
-    all.sort_unstable();
+    finished.store(true, Ordering::Relaxed);
+    if let Some(r) = reporter {
+        let _ = r.join();
+    }
+    survivors.sort_unstable();
     if full {
-        let n = all.len() as f64;
-        let mean = all.iter().map(|&(_, f)| f as f64).sum::<f64>() / n;
-        let var = all.iter().map(|&(_, f)| (f as f64 - mean).powi(2)).sum::<f64>() / (n - 1.0).max(1.0);
-        eprintln!("lf_screen: {} nonces, walk-failing shots per nonce {:.3} +- {:.3} (se)", all.len(), mean, (var / n).sqrt());
+        let n = fulls.len() as f64;
+        let mean = fulls.iter().map(|&f| f as f64).sum::<f64>() / n;
+        let var = fulls.iter().map(|&f| (f as f64 - mean).powi(2)).sum::<f64>() / (n - 1.0).max(1.0);
+        eprintln!("lf_screen: {} nonces, walk-failing shots per nonce {:.3} +- {:.3} (se)", fulls.len(), mean, (var / n).sqrt());
         return;
     }
-    let survivors: Vec<u64> = all.iter().filter(|(_, s)| *s == usize::MAX).map(|(n, _)| *n).collect();
-    let failed: Vec<usize> = all.iter().filter(|(_, s)| *s != usize::MAX).map(|(_, s)| *s).collect();
-    let mean_shot = if failed.is_empty() { 0.0 } else { failed.iter().sum::<usize>() as f64 / failed.len() as f64 };
-    eprintln!("lf_screen: screened {}, survivors {}, mean shots to first failure {:.1}", all.len(), survivors.len(), mean_shot);
+    let mean_shot = if failed == 0 { 0.0 } else { fail_shots as f64 / failed as f64 };
+    eprintln!(
+        "lf_screen: screened {}, survivors {}, mean shots to first failure {:.1}, {:.0}s",
+        survivors.len() as u64 + failed,
+        survivors.len(),
+        mean_shot,
+        started.elapsed().as_secs_f64()
+    );
     if let Some(path) = out_path {
         let mut f = File::create(&path).unwrap_or_else(|e| panic!("create {path}: {e}"));
         for n in &survivors {

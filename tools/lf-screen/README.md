@@ -39,7 +39,7 @@ The per-walk failure rate is about 7.3e-4 (740 in 1,000,000 random denominators)
 
 ## What it is worth
 
-On 16 threads the screen does about 190 nonces/s; the mean first failing shot is 696. A nonce
+On 16 threads the screen sustains about 187 nonces/s; the mean first failing shot is 696. A nonce
 survives the walks with probability about e^-12.9, so roughly one survivor every 35 minutes. Each
 survivor still needs `eval_circuit`, since the payload misses (e^-5.6, about 1 in 270) are not
 modeled. A fully clean nonce costs about e^18.4, or 1e8 draws, whatever the filter does: about
@@ -69,6 +69,12 @@ rm src/bin/lf_screen.rs
 ./target/release/lf_screen --ops ops.bin --nonce 777001 --dump    # one line per shot with failure sites
 ./target/release/lf_screen --walks 1000000                        # per-walk failure rate
 ```
+
+A range run prints a `PROGRESS` line to stderr every 60 seconds (`--progress S` changes it, 0 turns it off):
+nonces screened, rate, survivors so far, and `resume_from`. Every nonce below `resume_from` is finished, so a
+stopped run restarts with `--from <resume_from>` and repeats only the few nonces that were in flight; none is
+skipped. A range is generated on the fly, and threads keep only survivors and running totals, so memory stays
+flat however long the run.
 
 `ops.bin` must be built from the same tree whose `leapfrog.rs` the screen reads (`--src`, default
 `src/point_add`), because the seed is a hash of the whole stream.
