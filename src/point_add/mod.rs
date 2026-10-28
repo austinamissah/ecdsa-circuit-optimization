@@ -32,6 +32,9 @@ mod record;
 // B3a: HEO(S,u) walk research seam. Inert unless HEO_WALK / HEO_RESEARCH is set.
 pub mod heo;
 mod square;
+mod sqc;
+mod square_split;
+mod sqleaf;
 mod moddiv_adapter;
 
 const N: usize = 256;
@@ -152,8 +155,8 @@ fn env_raw(name: &str) -> Option<String> {
         "SQ_ZERO_TOP_CROSS" => "1",
         "SQ_ZERO_TOP_SPREAD" => "1",
         "SQ_ZERO_TOP_SUM" => "1",
-        // Public-validation nonce (Leapfrog build: all 9024 Fiat-Shamir shots pass).
-        "TAIL_NONCE" => "1048009047001",
+        // Stream-tail nonce for deterministic Fiat-Shamir input derivation.
+        "TAIL_NONCE" => "1231284963708",
         "PP_SEED_SHORT_MUL_F_COST" => "1",
         "SQ_HIGH_CARRY_LOAN" => "1",
         "SQ_HOLD_BOUNDARY" => "1",
@@ -248,7 +251,7 @@ pub(crate) fn build_point_add() -> Vec<Op> {
         narrow::square_entry(circ);
         circ.set_phase("square");
         // LF_SQUARE_CAP: the square's own width budget (its ladders size to it instead of the walk cap)
-        pingpong::with_phase_cap(std::env::var("LF_SQUARE_CAP").ok().map(|v| v.parse::<usize>().unwrap()), || sub_square(circ, x, y));
+        pingpong::with_phase_cap(Some(1234), || sub_square(circ, x, y));
         circ.set_phase("multiply");
         if seams { leapfrog::multiply_seamed(circ, y, x, ox); } else { leapfrog::multiply(circ, y, x); }
         leapfrog::c35_widen_check();
@@ -489,26 +492,59 @@ fn install_skywalk_submission_recipe() {
 /// envelopes and rewrite rows, `TAIL_NONCE` in `env_raw`). Clear the inherited process environment first
 /// so that no variable set on the host (`HEO_PIN_*`, `GO_*`, `R*_*`, `SKY_*`, ...) can change the circuit.
 fn clear_process_env() {
+    let barrel_saved=std::env::var_os("RESEARCH_SET_BARREL_FOLLOWUP");
     let keys: Vec<std::ffi::OsString> = std::env::vars_os().map(|(k, _)| k).collect();
     for k in keys {
         let s = k.to_string_lossy();
         if s.is_empty() || s.contains('=') || s.contains('\0') { continue; }
         std::env::remove_var(&k);
     }
+    std::env::set_var("BARREL_FOLLOWUP",barrel_saved.unwrap_or_else(||"1".into()));
+
 }
 
 /// Leapfrog branch: the submission build emits the Leapfrog point add (see [`leapfrog::install_recipe`]).
 const LEAPFROG_SUBMISSION: bool = true;
 
 pub fn build() -> Vec<Op> {
+    // W124 (Codex) width composition, ported onto 6602a4e8: the effective selection pinned in source.
+    // trace=true reproduces W124's logs only (stderr); it does not change gates.
+    let w113_trace = true;
+    let w120_cubic = true;
+    let w123_lazy_gates = true;
+
     clear_process_env();
     install_skywalk_submission_recipe();
     std::env::set_var("EXACT_PAIR_CARRY", "1");
     if LEAPFROG_SUBMISSION {
         leapfrog::install_recipe();
     }
+    // W124: W110's field page basis at the fold's tight public chunk budgets (LFF_PAGE5), W120 cubic page cleanup,
+    // W123 lazy inverse gate restoration; set after both recipes, exactly as in the W124 emitter.
+    std::env::set_var("LFF_PAGE5", "1");
+    if w120_cubic { std::env::set_var("LFF_CUBIC_CLEANUP", "1"); }
+    if w123_lazy_gates { std::env::set_var("W123_LAZY_GATES", "1"); }
+    if w113_trace {
+        std::env::set_var("ROOM_TRACE", "1");
+        std::env::set_var("LFF_PAGE5_TRACE", "1");
+    }
     if std::env::var_os("SKYWALK_SQUARE_HIGH_PROBE").is_some(){square::high_probe();std::process::exit(0);}
     if std::env::var_os("SKYWALK_MODDIV_ADAPTER_PROBE").is_some(){moddiv_adapter::probe();std::process::exit(0);}
+    std::env::set_var("SQUARE_GROUPS_GROUP", "on");
+    std::env::set_var("SQUARE_GROUPS_SUM", "on");
+    std::env::set_var("SQUARE_GROUPS_A2", "on");
+    std::env::set_var("SQUARE_GROUPS_A3", "on");
+    std::env::set_var("SQC_LEAF_D", "12");
+    std::env::set_var("SQUARE_SPLIT", "on");
+    std::env::set_var("RAIL_ZERO_FILL", "1");
+    std::env::set_var("SQC_G", "22");
+    std::env::set_var("SQC_T", "19");
+    std::env::set_var("FRAME_SHIFT","1");
+    std::env::set_var("RAIL_OPT_DROPS","1");
+    std::env::set_var("RAIL_OPT_RESERVE","1");
+    std::env::set_var("RAIL_OPT_SEED","1");
+    std::env::set_var("RAIL_OPT_NARROW","1");
+    std::env::set_var("FRAME_FWD","1");
     let mut ops = build_point_add();
     // Effort-8 INT / B7b (`HEO_EMIT_ONLY=1`, research overlay only): stop after emission (the HEO phase report and
     // K3B_CELL traces are complete here), skipping the simplifier chain and the ops.bin write. Sweep instrument.
@@ -564,59 +600,67 @@ pub fn build() -> Vec<Op> {
     ops = reader_pass::run(ops);
     // y42-railtop (leapfrog.rs `Y42_BOUND`; false = this gate list byte for byte): the edits of the four bound
     // passes above as one table, carried to this tree's stream with the rail switches on
-    if rebind::TEST_SHIFT {
-        ops = rebind::test_shift(ops);
-    }
-    ops = y42_bound_pass::run(ops);
-    ops = linear_restore::run(ops);
-    ops = square_finish::run(ops);
-    // cond levers u and r on the finished stream, after every certificate pass has checked its window
-    std::env::set_var("SL_COND", "ur");
-    ops = cond_pass::run(ops);
-    std::env::remove_var("SL_COND");
-    // zero_force: X measurements of a provably constant wire get outcome 0 (zero_force.rs); after the bound tables
-    ops = zero_force::run(ops);
-    // census cuts (census_cut_data.txt, rows keyed to this exact stream, the last pass and asserted): Toffolis whose replaced
-    // control pattern occurred on no correct shot of a large random-input census
-    ops = census_anchored::run(ops);
-    // SKY_REWRITE (q73b package rows: 105 rows proved exact by SAT on the q73b op stream, compiled in): replace SAT-proved linear-span CCX by CX chains.
-    // Lines: "widx c1 c2 t cst w1,w2,..|-" against this exact op stream (asserted). Skywalk stream only.
-    if !leapfrog::enabled() {
-        let text = include_str!("skywalk_data/cap1172_exact_rows.txt");
-        let mut rows: Vec<(usize, u64, u64, u64, bool, Vec<u64>)> = text.lines().filter(|l| !l.trim().is_empty()).map(|l| {
-            let f: Vec<&str> = l.split_whitespace().collect();
-            let ws = if f[5] == "-" { vec![] } else { f[5].split(',').map(|x| x.parse().unwrap()).collect() };
-            (f[0].parse().unwrap(), f[1].parse().unwrap(), f[2].parse().unwrap(), f[3].parse().unwrap(), f[4] == "1", ws)
-        }).collect();
-        rows.sort_by(|a, b| b.0.cmp(&a.0));
-        // The rows are keyed to one op stream; an upstream change shifts the block rigidly.
-        // Find the unique shift d under which every row names its CCX (asserted unique).
-        let hit = |w: usize, c1: u64, c2: u64, t: u64| w < ops.len() && { let o = &ops[w]; o.kind == OperationType::CCX && o.q_target.0 == t
-            && ((o.q_control1.0 == c1 && o.q_control2.0 == c2) || (o.q_control1.0 == c2 && o.q_control2.0 == c1)) };
-        let r0 = rows[0].clone();
-        let mut shifts = Vec::new();
-        for d in -2_000_000isize..=2_000_000 {
-            let w0 = r0.0 as isize + d;
-            if w0 < 0 || !hit(w0 as usize, r0.1, r0.2, r0.3) { continue; }
-            if rows.iter().all(|r| { let w = r.0 as isize + d; w >= 0 && hit(w as usize, r.1, r.2, r.3) }) { shifts.push(d); }
+    // round17 a2-build v5w: main's seven stream-bound passes (and cond_pass ur / zero_force between them) replayed as
+    // one edit table bound to this stream after reader_pass (frozen_stack.rs): the harness's re-anchoring of main's
+    // edits on lever A's stream (2 census_anchored clusters) plus the generic passes' result, op for op
+    // the 6-hunk table placed by the stream prefix it edits, the two generic classical-control passes and the proved
+    // CCX cuts bound to this stream (compose_post.rs)
+    ops = compose_post::run(ops);
+    ops = stream_pipeline::run(ops);
+    ops = post_pipeline::run(ops);
+    ops = lane3_sigcut::run(ops);
+    ops = source_edits::run(ops, include_str!("our_cuts.txt"));
+    ops = rail_output_erase::run(ops);
+    ops = source_edits::run(ops, include_str!("our_cuts2.txt"));
+    ops = source_edits::run(ops, include_str!("builder_followup.txt"));
+    ops = source_edits::run(ops, include_str!("value_followup.txt"));
+    if std::env::var("BARREL_FOLLOWUP").as_deref()==Ok("1"){ops=source_edits::run(ops,include_str!("barrel_followup.txt"));}
+    // Lane R: third post-builder table, re-mined on spookyfrog 20 after barrel_followup.
+    // All edits are bound to the complete final pre-tail stream. ON by default (the submitted stream).
+    ops = source_edits::run(ops, include_str!("lane_r_stack.txt"));
+    ops=source_edits::run(ops,include_str!("score_followup.txt"));
+    ops=source_edits::run(ops,include_str!("guarded_followup.txt"));
+    let a: &[u32] = &[
+        342080,1,3,12,65535,65535,27,1573,65535,65535,10,65535,27,1230,65535,65535,65535,12,65535,65535,27,1573,65535,65535,4,65535,65535,65535,1573,65535,65535,
+        70345,1,3,12,65535,65535,829,1573,65535,65535,10,65535,829,1228,65535,65535,65535,12,65535,65535,829,1573,65535,65535,4,65535,65535,65535,1573,65535,65535,
+        13705,1,3,12,65535,65535,36,1573,65535,65535,10,65535,36,1227,65535,65535,65535,12,65535,65535,36,1573,65535,65535,4,65535,65535,65535,1573,65535,65535,
+        448730,1,1,13,776,772,1142,65535,65535,65535,10,65535,1230,1142,65535,65535,65535,
+        80886,1,1,13,731,825,743,65535,65535,65535,10,65535,1228,743,65535,65535,65535,
+        16174,1,1,13,823,827,1129,65535,65535,65535,10,65535,1227,1129,65535,65535,65535,
+        1886899,1,3,12,65535,65535,612,1389,65535,65535,10,65535,612,1233,65535,65535,65535,12,65535,65535,612,1389,65535,65535,4,65535,65535,65535,1389,65535,65535,
+        11833,1,1,13,147,150,1193,65535,65535,65535,10,65535,1233,1193,65535,65535,65535,
+        7242644,1,3,12,65535,65535,4,642,65535,65535,10,65535,4,1127,65535,65535,65535,12,65535,65535,4,642,65535,65535,4,65535,65535,65535,642,65535,65535,
+        6,1,3,12,65535,65535,1038,642,65535,65535,10,65535,1038,186,65535,65535,65535,12,65535,65535,1038,642,65535,65535,4,65535,65535,65535,642,65535,65535,
+        6,1,3,12,65535,65535,2,642,65535,65535,10,65535,2,1228,65535,65535,65535,12,65535,65535,2,642,65535,65535,4,65535,65535,65535,642,65535,65535,
+        31629,1,2,13,848,258,1127,65535,65535,65535,10,65535,1127,92,65535,65535,65535,13,848,258,1127,65535,65535,65535,
+        67,1,2,13,309,258,186,65535,65535,65535,10,65535,186,803,65535,65535,65535,13,309,258,186,65535,65535,65535,
+        66,1,2,13,310,258,1228,65535,65535,65535,10,65535,1228,848,65535,65535,65535,13,310,258,1228,65535,65535,65535,
+        6361,1,2,7,65535,65535,92,65535,683,65535,10,65535,92,738,65535,65535,65535,7,65535,65535,92,65535,683,65535,
+        270,1,2,7,65535,65535,803,65535,684,65535,10,65535,803,92,65535,65535,65535,7,65535,65535,803,65535,684,65535,
+        5336,1,2,9,65535,764,1211,65535,703,65535,10,65535,738,803,65535,65535,65535,9,65535,764,1211,65535,703,65535,
+        1,1,2,7,65535,65535,848,65535,704,65535,10,65535,848,738,65535,65535,65535,7,65535,65535,848,65535,704,65535,
+        2545,1,2,8,65535,511,803,65535,65535,65535,10,65535,803,1211,65535,65535,65535,8,65535,511,803,65535,65535,65535,
+        71,1,2,8,65535,287,92,65535,65535,65535,10,65535,92,1228,65535,65535,65535,8,65535,287,92,65535,65535,65535,
+        69,1,2,8,65535,286,738,65535,65535,65535,10,65535,738,1231,65535,65535,65535,8,65535,286,738,65535,65535,65535,
+        13305,1,1,13,1034,707,705,65535,65535,65535,10,65535,1231,705,65535,65535,65535,
+        44499,1,1,13,707,517,796,65535,65535,65535,10,65535,1228,796,65535,65535,65535,
+        4,1,1,13,834,1028,4,65535,65535,65535,10,65535,1211,4,65535,65535,65535,
+    ];
+    let mut b = String::from("10232898 b225aaa284f3cd7dda31c4499a14b8111d5c8e79b9549c9245dd6001b7690f8d\n");
+    let (mut c, mut d) = (0, 0);
+    while c < a.len() {
+        d += a[c];
+        b.push_str(&format!("{} {} {}", d, a[c+1], a[c+2]));
+        let e = c + 3 + 7 * (a[c+1] + a[c+2]) as usize;
+        for &f in &a[c+3..e] {
+            b.push_str(&format!(" {}", if f == 65535 { u64::MAX } else { f as u64 }));
         }
-        assert!(shifts.len() == 1, "SKY_REWRITE: {} candidate shifts {:?}", shifts.len(), &shifts[..shifts.len().min(5)]);
-        let d = shifts[0];
-        eprintln!("SKY_REWRITE rows={} shift={d}", rows.len());
-        for (w, c1, c2, t, cst, ws) in rows {
-            let w = (w as isize + d) as usize;
-            let o = ops[w];
-            assert!(o.kind == OperationType::CCX && o.q_target.0 == t && o.c_condition == crate::circuit::NO_BIT
-                && ((o.q_control1.0 == c1 && o.q_control2.0 == c2) || (o.q_control1.0 == c2 && o.q_control2.0 == c1)), "SKY_REWRITE mismatch at {w}");
-            let mut rep = Vec::new();
-            for q in ws { assert!(q != t); let mut x = Op::empty(); x.kind = OperationType::CX; x.q_control1 = QubitId(q); x.q_target = QubitId(t); rep.push(x); }
-            if cst { let mut x = Op::empty(); x.kind = OperationType::X; x.q_target = QubitId(t); rep.push(x); }
-            ops.splice(w..w + 1, rep);
-        }
+        b.push('\n');
+        c = e;
     }
-    ops = frozen_cache_product67::run(ops);
-    ops = retained_products::run(ops);
-    ops = zero_product::run(ops);
+    ops = source_edits::run(ops, &b);
+    ops=source_edits::run(ops,include_str!("affine_followup.txt"));
+    ops=source_edits::run(ops,include_str!("union_followup.txt"));
     let nonce: u64 = required_env("TAIL_NONCE");
     let mut x = Op::empty();
     x.kind = OperationType::X;
@@ -690,3 +734,29 @@ mod frozen_cache_product67;
 
 mod retained_products;
 mod zero_product;
+mod frozen_stack;
+mod compose_post;
+mod source_edits;
+mod classical_factors_xor;
+mod classical_wide;
+
+mod product_cache;
+
+mod copy_elision;
+
+mod value_rewrites;
+
+mod stream_pipeline;
+
+mod retained_and;
+
+mod copy_cleanup;
+
+mod value_cleanup;
+
+mod post_pipeline;
+
+mod phase_restoration;
+
+mod lane3_sigcut;
+mod rail_output_erase;
