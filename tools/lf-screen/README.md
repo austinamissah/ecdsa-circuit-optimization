@@ -12,17 +12,45 @@ simulation.
 
 ## What is modeled
 
-A walk fails in one of two ways, and both are certain failures of the shot:
+A walk fails in one of three ways, and all are certain failures of the shot:
 
 - **Width.** Each step resizes the rails to the width table's next entry. If a value does not
   sign-extend into that width, the circuit frees a dirty wire.
 - **Park.** After the last tick both rails must be +-1. The tail batch lends wires from both parked
   rails, so an unparked rail gives a wrong output, not just a random phase.
+- **Record pack.** Lever A keeps a 2-bit record per triple (below). After forward tick 95 the
+  records of triples 0 to 31 are packed under one measured wire, and the unpack recomputes that
+  wire as a majority of the other 62. If the record's weight is past the threshold it restores a
+  wrong record. About 3 walks in 1,000,000.
 
-The choice rule changes by tick: tick 0 has its own sign test, ticks 1 to 136 use the 22-bit
+The choice rule changes by tick: tick 0 has its own sign test, ticks 1 to R - 2 use the 22-bit
 window rule with its late schedule and veto, and the last tick has no forced steps. The screen
 reads the window length, the late schedule and the width table from `install_recipe` in
 `leapfrog.rs`, and refuses to run if a setting it depends on has a value it does not model.
+
+**Lever A** (`a2_rails.rs`, on since upstream `f0c0a662`) changes the walk. It runs 122 ticks on its
+own width table, anchors and window schedule (`a2_recipe`, applied after `install_recipe`). On
+ticks 1 to R - 2 the choice also takes valuations 5 to 8 (a shift of 4 to 7) once per same-rail
+triple of ticks {6g + r, 6g + r + 2, 6g + r + 4}; the veto still reads only valuations 2 and 3.
+Lever A is switched on by a code default, `A2_DEFAULT`, not by a recipe entry, so the screen reads
+that constant too and refuses to run if it is not a literal.
+
+## How it was checked (at upstream `2120d8a`, lever A)
+
+| | |
+|---|---|
+| Simulator, 14 nonces (777001 to 777014), 126,336 shots | 182 predicted failures, all 182 failed; 0 false positives |
+| Simulator failures the walk model cannot see | 80 (52 wrong, 28 phase only), 5.7 per 9,024 |
+| Measured failure rate | 18.7 per 9,024 = 13.0 walk + 5.7 payload |
+| Submitted nonce 1231284963708 | 0 walk failures on 9,024 shots |
+
+The per-walk failure rate is about 7.2e-4 (724 in 1,000,000 random denominators, 3 of them the
+record pack). The Python model `lf_model.py` was not ported to lever A; it describes the walk at
+`0c3a075`.
+
+The screen built for `0c3a075` ran without complaint on this head, because lever A is not a recipe
+entry. On the same 126,336 shots it flagged 174, of which 170 were clean, and missed 230 of the 234
+wrong shots. The submitted nonce screening clean is the check that catches this.
 
 ## How it was checked (at upstream `0c3a075`)
 
@@ -39,11 +67,15 @@ The per-walk failure rate is about 7.3e-4 (740 in 1,000,000 random denominators)
 
 ## What it is worth
 
-On 16 threads the screen sustains about 187 nonces/s; the mean first failing shot is 696. A nonce
-survives the walks with probability about e^-12.9, so roughly one survivor every 35 minutes. Each
-survivor still needs `eval_circuit`, since the payload misses (e^-5.6, about 1 in 270) are not
-modeled. A fully clean nonce costs about e^18.4, or 1e8 draws, whatever the filter does: about
-6 days of screening on this machine, plus roughly 270 survivor evals.
+At `2120d8a` the screen does about 270 nonces/s on 16 threads. A nonce survives the walks with
+probability about e^-13.0, so roughly one survivor every 27 minutes. Each survivor still needs
+`eval_circuit`, since the payload misses (e^-5.7, about 1 in 300) are not modeled. A fully clean
+nonce costs about e^18.7, or 1.3e8 draws, whatever the filter does: about 5.6 days of screening on
+this machine, plus roughly 300 survivor evals. The lambda behind that figure is n = 14 (sd 4.8),
+so the draw count is uncertain by more than an order of magnitude either way.
+
+At `0c3a075` the figures were 187 nonces/s, a mean first failing shot of 696, survival e^-12.9,
+payload e^-5.6 and a clean nonce at e^18.4 (about 6 days).
 
 ## Files
 

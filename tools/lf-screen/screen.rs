@@ -648,6 +648,10 @@ struct Recipe {
     late: Vec<(usize, usize)>,
     /// The width table's file name, for the startup line.
     table: String,
+    /// Lever A (`a2_rails.rs`): ticks 1 ..= R - 2 also take e = 4 ..= 7, once per same-rail triple.
+    a2: bool,
+    /// Lever A's record pack (T3P-1 MAJ): (the forward tick it follows, triples packed).
+    maj: Option<(usize, usize)>,
 }
 
 static RECIPE: OnceLock<Recipe> = OnceLock::new();
@@ -656,12 +660,12 @@ fn recipe() -> &'static Recipe {
     RECIPE.get().expect("recipe not loaded")
 }
 
-/// The string-literal settings of `install_recipe`, last write wins. Entries whose value is an expression
-/// (`if C35_CAP { .. }`) are skipped; none of them is one this model reads.
-fn recipe_settings(src: &str) -> Result<std::collections::HashMap<String, String>, String> {
-    let start = src.find("pub(crate) fn install_recipe()").ok_or("leapfrog.rs: no install_recipe")?;
+/// The string-literal settings of `install_recipe` (or another recipe function `head`), last write wins. Entries
+/// whose value is an expression (`if C35_CAP { .. }`) are skipped; none of them is one this model reads.
+fn recipe_settings(src: &str, head: &str, end_at: &str) -> Result<std::collections::HashMap<String, String>, String> {
+    let start = src.find(head).ok_or(format!("no `{head}`"))?;
     let body = &src[start..];
-    let end = body.find("std::env::set_var(k, v);").ok_or("leapfrog.rs: install_recipe has no set_var loop")?;
+    let end = body.find(end_at).ok_or(format!("`{head}` has no `{end_at}`"))?;
     let mut out = std::collections::HashMap::new();
     for line in body[..end].lines() {
         let l = line.trim();
@@ -680,7 +684,54 @@ fn recipe_settings(src: &str) -> Result<std::collections::HashMap<String, String
 fn load_recipe(src_dir: &str) -> Result<(), String> {
     let path = format!("{src_dir}/leapfrog.rs");
     let src = std::fs::read_to_string(&path).map_err(|e| format!("read {path}: {e}"))?;
-    let set = recipe_settings(&src)?;
+    let mut set = recipe_settings(&src, "pub(crate) fn install_recipe()", "std::env::set_var(k, v);")?;
+    // lever A: on by a code default, not a recipe key, and its own recipe runs after main's
+    let a2_path = format!("{src_dir}/a2_rails.rs");
+    let a2_src = std::fs::read_to_string(&a2_path).unwrap_or_default();
+    let a2 = if a2_src.contains("pub(crate) const A2_DEFAULT: bool = true;") {
+        true
+    } else if a2_src.contains("pub(crate) const A2_DEFAULT: bool = false;") || a2_src.is_empty() {
+        false
+    } else {
+        return Err(format!("{a2_path}: no `A2_DEFAULT` literal; lever A's default changed"));
+    };
+    if a2 {
+        if !src.contains("std::env::var(\"LFA2\").map_or(A2_DEFAULT, |v| v == \"1\")") {
+            return Err(format!("{path}: install_recipe no longer gates a2_recipe on A2_DEFAULT"));
+        }
+        for needle in [
+            "pub(super) fn a2_tick(t: usize) -> bool { a2_on() && t >= 1 && t + 1 < rounds() }",
+            "fn a2_tid(t: usize) -> usize { (t / 6) * 2 + t % 2 }",
+            "fn a2_pos(t: usize) -> usize { (t % 6) / 2 + 1 }",
+            "unwrap_or(7))",
+            "inadmissible I = (p4 ^ g) ^ p8 (spent: v >= 5; else v >= 9)",
+            "include_str!(\"leapfrog_data/a2_R122_steps.txt\")",
+            "include_str!(\"leapfrog_data/a2_R122_anch.txt\")",
+        ] {
+            if !a2_src.contains(needle) {
+                return Err(format!("{a2_path}: no `{needle}`; lever A's walk changed"));
+            }
+        }
+        let over = recipe_settings(&a2_src, "fn a2_recipe()", "] {")?;
+        set.extend(over);
+    }
+    let maj = if !a2 {
+        None
+    } else if a2_src.contains("const T3P1_MAJ_BAKED: bool = true;") {
+        let num = |k: &str| -> Result<usize, String> {
+            let n = format!("const {k}: usize = ");
+            let i = a2_src.find(&n).ok_or(format!("{a2_path}: no `{n}`"))? + n.len();
+            a2_src[i..].split(';').next().unwrap().trim().parse().map_err(|e| format!("{k}: {e}"))
+        };
+        if !a2_src.contains("fn t3p1_threshold_top(") {
+            return Err(format!("{a2_path}: the record pack no longer recomputes x* by threshold"));
+        }
+        Some((num("T3P1_MAJ_TICK")?, num("T3P1_MAJ_TIDS")?))
+    } else if a2_src.contains("const T3P1_MAJ_BAKED: bool = false;") {
+        None
+    } else {
+        return Err(format!("{a2_path}: no `T3P1_MAJ_BAKED` literal"));
+    };
     let get = |k: &str| set.get(k).map(String::as_str);
     // settings whose other values change the walk in ways this model does not follow
     for (k, want) in [
@@ -716,12 +767,14 @@ fn load_recipe(src_dir: &str) -> Result<(), String> {
             })
             .collect::<Result<Vec<(usize, usize)>, String>>()?,
     };
-    let table = if get("LF_G10_TABLE") == Some("770") {
+    let table = if a2 {
+        "a2_R122_steps.txt"
+    } else if get("LF_G10_TABLE") == Some("770") {
         "pack_t0hat_tail0_138_steps_k770_lw2.txt"
     } else {
         "pack_t0hat_tail0_138_steps_k700_lw2.txt"
     };
-    if !src.contains(table) {
+    if !a2 && !src.contains(table) {
         return Err(format!("{path}: `steps()` no longer names {table}"));
     }
     let data = format!("{src_dir}/leapfrog_data");
@@ -734,14 +787,14 @@ fn load_recipe(src_dir: &str) -> Result<(), String> {
             [v[0], v[1], v[2], v[3], v[4]]
         })
         .collect();
-    let anch: Vec<usize> = read("yp8_L22_138_anch.txt")?
+    let anch: Vec<usize> = read(if a2 { "a2_R122_anch.txt" } else { "yp8_L22_138_anch.txt" })?
         .split(|c| c == ',' || c == '\n')
         .filter_map(|v| v.trim().parse().ok())
         .collect();
     if steps.len() < 2 || anch.is_empty() {
         return Err("empty width or anchor table".into());
     }
-    let _ = RECIPE.set(Recipe { steps, anch, l_base, late, table: table.to_string() });
+    let _ = RECIPE.set(Recipe { steps, anch, l_base, late, table: table.to_string(), a2, maj });
     Ok(())
 }
 
@@ -784,6 +837,8 @@ enum Fail {
     Width(usize, &'static str),
     NoPark,
     NoPark1,
+    /// Lever A's record pack restores a wrong field (the packed record's weight is past the majority threshold).
+    Maj,
 }
 
 impl Fail {
@@ -792,6 +847,7 @@ impl Fail {
             Fail::Width(_, s) => s,
             Fail::NoPark => "nopark",
             Fail::NoPark1 => "nopark1",
+            Fail::Maj => "maj",
         }
     }
 }
@@ -822,6 +878,8 @@ fn walk(p: &W, denominator: U256) -> Result<(), Fail> {
     let r1 = if r0[0] & 3 == 3 { sar1(&add(&r0, p)) } else { sar1(&sub(&r0, p)) };
     debug_assert!(fits_signed(&r0, w0) && fits_signed(&r1, w0));
     let mut rails = [r0, r1];
+    // lever A's record: one 2-bit field per same-rail triple, code 1, 2, 3 by the position of its e >= 4 event
+    let mut field = vec![[false; 2]; rounds / 3 + 2];
     for t in 0..rounds {
         let [_, n0, n1, n2, nb] = st[t];
         let wn = if t + 1 < rounds { st[t + 1][0] } else { st[t][0] };
@@ -844,7 +902,9 @@ fn walk(p: &W, denominator: U256) -> Result<(), Fail> {
         need(&tt, n2, t, "T@n2")?;
         need(&b, n2, t, "B@n2")?;
         // yp8_logic reads the source through a view at the target's width (n1 - 1, at least 6)
-        let bv = if yp8 { wrap_signed(&b, (n1 - 1).max(6)) } else { b };
+        // (lever A's logic pads its views to 10 positions)
+        let a2 = r.a2 && yp8;
+        let bv = if yp8 { wrap_signed(&b, (n1 - 1).max(if a2 { 10 } else { 6 })) } else { b };
         let dq = (bit(&tt, 1) ^ bit(&bv, 1)) == 1;
         let dd = if dq { add(&tt, &b) } else { sub(&tt, &b) };
         debug_assert!(dd[0] & 3 == 0);
@@ -860,7 +920,13 @@ fn walk(p: &W, denominator: U256) -> Result<(), Fail> {
         } else {
             v == 2 && eq && !window_gt(&tt, &b, t, 2)
         };
-        let dsel = v <= 4 && !veto;
+        let (tid, pos) = ((t / 6) * 2 + t % 2, (t % 6) / 2 + 1);
+        // lever A: v = 5 ..= 8 is admissible once per triple (the veto reads only v = 2, 3)
+        let deep = a2 && (5..=8).contains(&v) && !(field[tid][0] || field[tid][1]);
+        if deep {
+            field[tid] = match pos { 1 => [true, false], 2 => [false, true], _ => [true, true] };
+        }
+        let dsel = (v <= 4 && !veto) || deep;
         let s3 = dsel ^ dq;
         let e = if dsel { v - 1 } else { 0 };
         tt = sar1(&wrap_signed(&if s3 { sub(&tt, &b) } else { add(&tt, &b) }, n2));
@@ -872,6 +938,20 @@ fn walk(p: &W, denominator: U256) -> Result<(), Fail> {
         need(&tt, wn, t, "T@wn")?;
         need(&b, wn, t, "B@wn")?;
         rails[ti] = tt;
+        // T3P-1 MAJ: after this tick, triples 0 .. n-1 are packed: z (both fields of triples 0 .. n-2) ^= x* (f0 of
+        // triple n-1), x* measured; the unpack recomputes x* as [wt(z') >= 2^k], 2^k <= len(z) < 2^(k+1)
+        if let Some((mt, n)) = r.maj {
+            if t == mt {
+                let xs = field[n - 1][0];
+                let wt: usize = field[..n - 1].iter().map(|f| f[0] as usize + f[1] as usize).sum();
+                let len = 2 * (n - 1);
+                let thr = 1usize << (usize::BITS - 1 - len.leading_zeros());
+                let wz = if xs { len - wt } else { wt };
+                if (wz >= thr) != xs {
+                    return Err(Fail::Maj);
+                }
+            }
+        }
     }
     if !is_pm_one(&rails[0]) {
         return Err(Fail::NoPark);
@@ -1328,7 +1408,7 @@ mod tests {
     #[test]
     fn recipe_parses_and_walks_park() {
         load_recipe("src/point_add").expect("recipe");
-        assert_eq!(recipe().steps.len(), 138);
+        assert!(recipe().steps.len() >= 100);
         let p = from_u256(secp256k1().modulus);
         // a typical walk parks; the per-walk failure rate is ~6e-4, so 40 random walks failing more than twice
         // would mean the model is broken rather than unlucky
