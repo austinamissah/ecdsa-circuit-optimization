@@ -35,11 +35,12 @@ short version of what this fork measured and what it got wrong. Project write-up
 
 Nothing here has moved or been renamed. This is a map over the same paths.
 
-**The findings.** The nine documents that carry a result, in the order worth reading them:
+**The findings.** The ten documents that carry a result, in the order worth reading them:
 
 | | |
 |---|---|
 | [`phase-failures-1d3bf2b.md`](phase-failures-1d3bf2b.md) | **the phase failures, traced.** Each of the 5.6 phase-only failures per seed at `1d3bf2b` comes from one measurement at a truncated comparison; 5.0 more shots per seed pass only on a coin; two sites of about 2,500 are sixty times worse than the rest |
+| [`forecast-2026-12-21.md`](forecast-2026-12-21.md) | **a dated forecast** of the final score, written ten days before the close, to be graded afterward |
 | [`lessons.md`](lessons.md) | **the lessons.** Nine, ordered by how much each mattered, drawn from my own measurements and mistakes and from how the score was moved by others, with a statement of what I checked and what I could not |
 | [`frontier-2026-12-17.md`](frontier-2026-12-17.md) | **the field from August to December.** Three construction changes, 68 promotion notes read, where the 24% came from, how λ went from a cap of 19.5 to about 24.7, and fourteen things the improvements have in common |
 | [`pingpong-2026-08-23.md`](pingpong-2026-08-23.md) | **the circuit that shipped from August to September.** The ping-pong construction, the classical pre-filter built to measure it, the corrected search arithmetic, and two retractions |
