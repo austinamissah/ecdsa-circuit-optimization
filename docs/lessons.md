@@ -10,6 +10,9 @@ I contributed measurements, not score. Some of the lessons below I learned by be
 public, and those are marked. The others I took from reading how the people who moved the score
 did it. They are ordered by how much each one mattered.
 
+Lessons 1 to 5 can be run and checked exactly on a small circuit in
+[`toy/`](../toy/README.md), in about 90 seconds.
+
 | | lesson | the evidence in one line |
 |---|---|---|
 | 1 | [Change the algorithm before tuning it](#1-change-the-algorithm-before-tuning-it) | 12 of 68 submissions produced 75% of the gain |

@@ -19,7 +19,8 @@ Analyses from the optimization campaign on this reversible secp256k1 point-addit
 
 **New here?** Start with [`lessons.md`](lessons.md): nine lessons on optimizing a circuit, most
 important first, each with the evidence for it. To reproduce the score and the failure rate on
-your own machine, see [`run-it-yourself.md`](run-it-yourself.md). The top-level [README](../README.md#what-this-fork-did-and-what-it-found) has the
+your own machine, see [`run-it-yourself.md`](run-it-yourself.md). For a circuit small enough to
+check on every input, see [`../toy/`](../toy/README.md). The top-level [README](../README.md#what-this-fork-did-and-what-it-found) has the
 short version of what this fork measured and what it got wrong. Project write-up:
 [amissah.net](https://amissah.net). The three things worth knowing:
 

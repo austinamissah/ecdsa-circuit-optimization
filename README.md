@@ -14,6 +14,8 @@ checks claims about it, and records how the people who lowered the score did it.
 
 - **[Nine lessons on optimizing a quantum circuit](docs/lessons.md).** Start here. Ordered by
   importance, each with its evidence, some from my own mistakes.
+- **[A toy contest you can check completely](toy/README.md).** A 45-wire circuit small enough to
+  try on every input, where five of the lessons can be run in 90 seconds and verified exactly.
 - **[Run it yourself](docs/run-it-yourself.md).** Reproduce the score and my failure-rate
   measurement on one laptop.
 - **A hidden failure rate, λ, measured.** The circuit is approximate: it gets about 24 of the

@@ -1,6 +1,6 @@
 # Run it yourself
 
-Four checks, from thirty seconds to half an hour, on one ordinary computer. Each one reproduces a
+Five checks, from thirty seconds to half an hour, on one ordinary computer. Each one reproduces a
 number this repository reports. They were last run on 2026-12-21 at upstream `1d3bf2b`, on a
 laptop with a 12th-generation Core i7 (16 threads) and 32 GB of memory.
 
@@ -10,6 +10,16 @@ You need Linux, `git`, Python 3 and a Rust toolchain. `./setup.sh` installs what
 git clone https://github.com/austinamissah/ecdsa-circuit-optimization.git
 cd ecdsa-circuit-optimization
 ```
+
+## 0. The toy contest (90 seconds)
+
+```bash
+python3 toy/experiments.py
+```
+
+This builds a small multiplier circuit, checks it on all 63,001 of its inputs, and reruns five
+experiments behind the lessons. The output should match [`toy/results.md`](../toy/results.md)
+apart from the run time on the last line. See [`toy/README.md`](../toy/README.md).
 
 ## 1. Recompute the failure rate from the raw data (30 seconds)
 
