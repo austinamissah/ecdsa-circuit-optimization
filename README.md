@@ -429,6 +429,10 @@ what makes it still readable.
 
 ### Where the cost is
 
+> **December 2026:** the same breakdown for the current circuit is in
+> [`docs/cost-map-1d3bf2b.md`](docs/cost-map-1d3bf2b.md). The two inversions are now 96% of
+> 715,176 executed Toffoli. The text below describes the July circuit.
+
 About 95% of the budget is the two modular inversions that reversible affine point addition needs.
 Across the papers surveyed in
 [`docs/quantum-inversion-frontier-research.md`](docs/quantum-inversion-frontier-research.md), no

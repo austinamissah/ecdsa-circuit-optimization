@@ -10,7 +10,8 @@
 //! `--describe` prints, for each measurement, the gates that last wrote its qubit and the later
 //! gates conditioned on its outcome bit, one summary row per measurement.
 //!
-//! Three environment switches: `PT_COUNT=1` counts the gates of each kind as written; `PT_SCAN=1` lists every measurement immediately followed by a
+//! Four environment switches: `PT_PROFILE=1` with one nonce prints executed Toffoli per shot in
+//! bins of 1,000 written Toffoli; `PT_COUNT=1` counts the gates of each kind as written; `PT_SCAN=1` lists every measurement immediately followed by a
 //! conditional block, with the block's Toffoli count; `PT_DUMP=1` with two op indexes prints the
 //! ops between them.
 //!
@@ -92,15 +93,23 @@ fn run<'a>(
     coins: Coins,
     cut: usize,
     flip: (usize, u64),
+    mut profile: Option<&mut Vec<u64>>,
 ) -> u64 {
     let mut phase = 0u64;
     let mut stack: Vec<u64> = Vec::new();
     let mut base = u64::MAX;
     let mut j = 0usize;
+    let mut written = 0usize;
     for op in ops {
         let mut cond = base;
         if op.c_condition != NO_BIT {
             cond &= b[op.c_condition.0 as usize];
+        }
+        if matches!(op.kind, OperationType::CCX | OperationType::CCZ) {
+            if let Some(p) = profile.as_deref_mut() {
+                p[written / 1000] += cond.count_ones() as u64;
+            }
+            written += 1;
         }
         match op.kind {
             OperationType::CCX => {
@@ -352,6 +361,49 @@ fn main() {
     prefix_hash.update(&(total as u64).to_le_bytes());
     absorb(&mut prefix_hash, &prefix);
 
+    if std::env::var("PT_PROFILE").is_ok() {
+        // Executed Toffoli on one nonce's 9,024 shots, summed over bins of 1,000 written Toffoli.
+        let nonce = nonces[0];
+        let tail = tail_for(&base_tail, nonce);
+        let mut h = prefix_hash.clone();
+        absorb(&mut h, &tail);
+        let mut xof = h.finalize_xof();
+        let pts = generate_test_points(&mut xof, NUM_TESTS, 1);
+        let n = pts.targets.len();
+        assert_eq!(n % 64, 0);
+        let mut dummy = Shake256::default().finalize_xof();
+        let mut io = Simulator::new(nq, nb, &mut dummy);
+        let n_tof = prefix.iter().filter(|o| matches!(o.kind, OperationType::CCX | OperationType::CCZ)).count();
+        let mut prof = vec![0u64; n_tof / 1000 + 1];
+        let mut real = vec![0u64; m];
+        for bi in 0..n / 64 {
+            io.clear_for_shot();
+            for sh in 0..64 {
+                let i = bi * 64 + sh;
+                io.set_register(&regs[0], pts.targets[i].0, sh);
+                io.set_register(&regs[1], pts.targets[i].1, sh);
+                io.set_register(&regs[2], pts.offsets[i].0, sh);
+                io.set_register(&regs[3], pts.offsets[i].1, sh);
+            }
+            for r in real.iter_mut() {
+                let mut eight = [0u8; 8];
+                xof.read(&mut eight);
+                *r = u64::from_le_bytes(eight);
+            }
+            let (mut q, mut b) = (io.qubits.clone(), io.bits.clone());
+            run(prefix.iter().chain(tail.iter()), &mut q, &mut b, &real, Coins::Real, m, (usize::MAX, 0), Some(&mut prof));
+        }
+        println!("written_from\twritten\texecuted_per_shot");
+        let mut total = 0u64;
+        for (k, e) in prof.iter().enumerate() {
+            let w = (n_tof - k * 1000).min(1000);
+            total += e;
+            println!("{}\t{w}\t{:.3}", k * 1000, *e as f64 / n as f64);
+        }
+        eprintln!("written={} executed_per_shot={:.3}", n_tof, total as f64 / n as f64);
+        return;
+    }
+
     println!("nonce\tshot\tmeas_index\top_index\tkind\tq_target\tcoin\tshot_wrong\tshot_phase\tfound_by\tflip_phase\tflip_wrong");
     let next = AtomicUsize::new(0);
     let out = std::sync::Mutex::new(std::io::stdout());
@@ -397,7 +449,7 @@ fn main() {
                     let go = |coins: Coins, cut: usize, flip: (usize, u64), q: &mut Vec<u64>, b: &mut Vec<u64>| -> u64 {
                         q.copy_from_slice(&q0);
                         b.copy_from_slice(&b0);
-                        run(prefix.iter().chain(tail.iter()), q, b, &real, coins, cut, flip) & mask
+                        run(prefix.iter().chain(tail.iter()), q, b, &real, coins, cut, flip, None) & mask
                     };
                     let none = (usize::MAX, 0u64);
                     // Real coins: what the harness sees.

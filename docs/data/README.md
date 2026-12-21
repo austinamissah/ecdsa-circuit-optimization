@@ -222,3 +222,11 @@ The same two tools run on the two record circuits before `1d3bf2b`: upstream `50
 stock `./benchmark.sh`. The first file includes that circuit's shipped nonce,
 277626701010719, as a control. Columns as in the `1d3bf2b` files above. Analysis:
 [`../replication-2026-12-21.md`](../replication-2026-12-21.md).
+
+## `toffoli-profile-1d3bf2b.tsv`
+
+Executed Toffoli per shot at upstream `1d3bf2b` on the shipped nonce's 9,024 shots, in bins of
+1,000 Toffoli as written in the circuit. From `PT_PROFILE=1 phasetrace ops.bin 1586286089029`.
+The `executed_per_shot` column sums to 715,175.6, the official average. Used by
+[`../../tools/cost-map/costmap.py`](../../tools/cost-map/costmap.py) for
+[`../cost-map-1d3bf2b.md`](../cost-map-1d3bf2b.md).

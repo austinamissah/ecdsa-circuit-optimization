@@ -66,8 +66,9 @@ Tuning also decays. Most small savings were stored as lists of edits at exact po
 circuit, and any change upstream shifts the positions. When such lists were carried to a new
 version, the surviving fraction was 176 of 340, then 27 of 340, then 12 of 151.
 
-*How to use it:* before tuning, find where the cost is. Here about 95% sits in two modular
-inversions, so that loop is the only place a new idea can pay much.
+*How to use it:* before tuning, find where the cost is. Here 96% sits in two modular
+inversions ([`cost-map-1d3bf2b.md`](cost-map-1d3bf2b.md)), so that loop is the only place a new
+idea can pay much.
 
 ## 2. Give every resource a price in one currency
 

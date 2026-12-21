@@ -1,52 +1,44 @@
 # Docs index
 
-Analyses from the optimization campaign on this reversible secp256k1 point-addition circuit
-(metric: **average executed Toffoli × peak qubit width**).
+**Start here**
 
-> **Scope: almost everything here measures a circuit that no longer ships.** These analyses are of
-> the trailmix/dialog construction (1,154 qubits, score 1,486,468,554). Since 2026-08-23 the
-> benchmark ships a fixed-depth **ping-pong division** (1,273 qubits, score **1,156,903,673**), and
-> the old code sits behind `SUB4_LEGACY_POINT_ADD`. Upstream's `memory/WAYFINDER.md` says the same
-> about its own notes 01 to 06. Nothing below has been rewritten to look current: these are the
-> records of what was measured, on the circuit they were measured on.
->
-> For the ping-pong construction, the tooling built for it, and two conclusions of mine that
-> were wrong, start at [`pingpong-2026-08-23.md`](pingpong-2026-08-23.md).
->
-> Ping-pong no longer ships either. It was replaced by Skywalk on 2026-09-29 and by Leapfrog on
-> 2026-10-07, and the best score on 2026-12-17 is **874,660,248** at 1,223 qubits. What changed and
-> how the gains were made is in [`frontier-2026-12-17.md`](frontier-2026-12-17.md).
+1. [`lessons.md`](lessons.md): nine lessons on optimizing a circuit, most important first, each
+   with its evidence.
+2. [`../toy/`](../toy/README.md): a circuit small enough to check on every input, where five of
+   the lessons can be run in 90 seconds.
+3. [`run-it-yourself.md`](run-it-yourself.md): reproduce the score and the failure rate on one
+   computer.
 
-**New here?** Start with [`lessons.md`](lessons.md): nine lessons on optimizing a circuit, most
-important first, each with the evidence for it. To reproduce the score and the failure rate on
-your own machine, see [`run-it-yourself.md`](run-it-yourself.md). For a circuit small enough to
-check on every input, see [`../toy/`](../toy/README.md). The top-level [README](../README.md#what-this-fork-did-and-what-it-found) has the
-short version of what this fork measured and what it got wrong. Project write-up:
-[amissah.net](https://amissah.net). The three things worth knowing:
+The top-level [README](../README.md) has the summary. Project write-up:
+[amissah.net](https://amissah.net).
 
-1. The score is not what limits you. **λ**, the built-in error rate, is. See
-   [`lambda-6909d15.md`](lambda-6909d15.md).
-2. The first-pass conclusion, *no lever available*, **was wrong**, and is kept and marked rather
-   than deleted. See the [lever verdict audit](CONCLUSION.md#lever-verdict-audit).
-3. The leaderboard leader is an automated program whose method can be read from its own
-   submissions. See [`upstream-search-economics.md`](upstream-search-economics.md).
+> **Every document names the commit it measured, and none is rewritten to look current.** The
+> contest circuit has been replaced four times since this work began: trailmix/dialog (July),
+> ping-pong division (2026-08-23), Skywalk (2026-09-29), Leapfrog (2026-10-07), and a rewrite of
+> the Leapfrog generator (2026-12-06). The score metric throughout is average executed Toffoli ×
+> peak qubits.
 
-## Index
+## Findings
 
 Nothing here has moved or been renamed. This is a map over the same paths.
 
-**The findings.** The eleven documents that carry a result, in the order worth reading them:
+**The current circuit** (Leapfrog, upstream `1d3bf2b`, score 874,660,248):
 
 | | |
 |---|---|
+| [`frontier-2026-12-17.md`](frontier-2026-12-17.md) | **the field from August to December.** Three construction changes, 68 promotion notes read, where the 24% came from, how λ went from a cap of 19.5 to about 24.7, and fourteen things the improvements have in common |
+| [`cost-map-1d3bf2b.md`](cost-map-1d3bf2b.md) | **where the cost is.** 96% of the executed Toffoli are in the two modular inversions and 73% in two passes of them; written and executed gates differ by stage, from 0.905 to 1.000 |
 | [`phase-failures-1d3bf2b.md`](phase-failures-1d3bf2b.md) | **the phase failures, traced.** Each of the 5.6 phase-only failures per seed at `1d3bf2b` comes from one measurement at a truncated comparison; 5.0 more shots per seed pass only on a coin; two sites of about 2,500 are sixty times worse than the rest |
 | [`replication-2026-12-21.md`](replication-2026-12-21.md) | **the solvers' numbers, re-measured.** 23 figures from the notes of the last three record circuits: 21 hold, one is borderline, one (the phase-only rate at `50481ef`) comes out twice what its note says |
 | [`forecast-2026-12-21.md`](forecast-2026-12-21.md) | **a dated forecast** of the final score, written ten days before the close, to be graded afterward |
-| [`lessons.md`](lessons.md) | **the lessons.** Nine, ordered by how much each mattered, drawn from my own measurements and mistakes and from how the score was moved by others, with a statement of what I checked and what I could not |
-| [`frontier-2026-12-17.md`](frontier-2026-12-17.md) | **the field from August to December.** Three construction changes, 68 promotion notes read, where the 24% came from, how λ went from a cap of 19.5 to about 24.7, and fourteen things the improvements have in common |
+
+**Earlier circuits** (ping-pong, August to September; trailmix/dialog, July to August):
+
+| | |
+|---|---|
 | [`pingpong-2026-08-23.md`](pingpong-2026-08-23.md) | **the circuit that shipped from August to September.** The ping-pong construction, the classical pre-filter built to measure it, the corrected search arithmetic, and two retractions |
 | [`CONCLUSION.md`](CONCLUSION.md) | the campaign verdict, with its wrong verdicts marked in place and a [lever verdict audit](CONCLUSION.md#lever-verdict-audit) of what refuted each |
-| [`lambda-6909d15.md`](lambda-6909d15.md) | **λ, the current figure.** λ_total = 20.560 on the current head `6909d15`, and unchanged from `801dd20` across eight accepted submissions |
+| [`lambda-6909d15.md`](lambda-6909d15.md) | **λ on the July circuit.** λ_total = 20.560 on head `6909d15`, and unchanged from `801dd20` across eight accepted submissions |
 | [`syntactic-certification-is-exhausted.md`](syntactic-certification-is-exhausted.md) | the consolidated negative: three ways to certify a dead gate, all closed, each with a passing control |
 | [`upstream-search-economics.md`](upstream-search-economics.md) | how the leader lands a submission every 0.88 days, and why λ is absent from its selection function |
 | [`gate-hotness-census.md`](gate-hotness-census.md) | the per-gate charge census the certification work is built on |
