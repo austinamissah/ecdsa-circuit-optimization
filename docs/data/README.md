@@ -186,3 +186,20 @@ The driver that produced the results. Two things in it are load-bearing rather t
    14 workers onto one file.
 
 Re-running it needs the 14 worker trees; it is recorded for method, not as a turnkey script.
+
+## `promoted-scores.tsv`
+
+Every promoted submission from 2026-05-30 to 2026-12-16 (726 rows): time, score, qubits, average
+executed Toffoli, submission ID and solver, taken from `ecdsafail submissions --all` on
+2026-12-20. Times are as that command printed them, in the local time of the machine that ran it,
+so a row near midnight can differ by a day from the upstream commit date. This is the source for
+[`../img/score-over-time.svg`](../img/score-over-time.svg), drawn by
+[`../../tools/score-chart/chart.py`](../../tools/score-chart/chart.py).
+
+## `lambda-1d3bf2b-256-nonces.tsv`
+
+Per-nonce failure counts at upstream `1d3bf2b` for nonces 777001 to 777256, one row each, written
+by [`../../tools/lam-shots/lamshots.rs`](../../tools/lam-shots/lamshots.rs). Columns: failing shots
+by kind (`wrong`, `phase`, `anc`, and `union` for any of them), the same by 64-shot batch
+(`b_` prefix), and average executed Toffoli. The mean of `union` is the λ = 23.99 reported in
+[`../frontier-2026-12-17.md`](../frontier-2026-12-17.md#λ-and-the-cap).

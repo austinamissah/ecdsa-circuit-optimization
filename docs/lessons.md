@@ -40,6 +40,13 @@ did it. They are ordered by how much each one mattered.
 The large gains came from changing what the circuit computes. Tuning what it already computed
 produced many submissions and little score.
 
+![Best score from July to December 2026: long flat stretches broken by two steep drops, each a new division algorithm](img/score-over-time.svg)
+
+*The best accepted score after each of 329 submissions since July 1. The two steepest drops are new
+division algorithms. The long flat stretches between them are mostly tuning. Data:
+[`data/promoted-scores.tsv`](data/promoted-scores.tsv), drawn by
+[`tools/score-chart/chart.py`](../tools/score-chart/chart.py).*
+
 - Of the 40.5 million points gained after late October, **12 submissions out of 68 produced three
   quarters**. Four of them, by one solver, changed how the circuit's main loop encodes its
   decisions and produced 52%.
