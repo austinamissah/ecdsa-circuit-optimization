@@ -17,7 +17,8 @@ Analyses from the optimization campaign on this reversible secp256k1 point-addit
 > 2026-10-07, and the best score on 2026-12-17 is **874,660,248** at 1,223 qubits. What changed and
 > how the gains were made is in [`frontier-2026-12-17.md`](frontier-2026-12-17.md).
 
-**New here?** The top-level [README](../README.md#what-this-fork-did-and-what-it-found) has the
+**New here?** Start with [`lessons.md`](lessons.md): nine lessons on optimizing a circuit, most
+important first, each with the evidence for it. The top-level [README](../README.md#what-this-fork-did-and-what-it-found) has the
 short version of what this fork measured and what it got wrong. Project write-up:
 [amissah.net](https://amissah.net). The three things worth knowing:
 
@@ -32,10 +33,11 @@ short version of what this fork measured and what it got wrong. Project write-up
 
 Nothing here has moved or been renamed. This is a map over the same paths.
 
-**The findings.** The seven documents that carry a result, in the order worth reading them:
+**The findings.** The eight documents that carry a result, in the order worth reading them:
 
 | | |
 |---|---|
+| [`lessons.md`](lessons.md) | **the lessons.** Nine, ordered by how much each mattered, drawn from my own measurements and mistakes and from how the score was moved by others, with a statement of what I checked and what I could not |
 | [`frontier-2026-12-17.md`](frontier-2026-12-17.md) | **the field from August to December.** Three construction changes, 68 promotion notes read, where the 24% came from, how λ went from a cap of 19.5 to about 24.7, and fourteen things the improvements have in common |
 | [`pingpong-2026-08-23.md`](pingpong-2026-08-23.md) | **the circuit that shipped from August to September.** The ping-pong construction, the classical pre-filter built to measure it, the corrected search arithmetic, and two retractions |
 | [`CONCLUSION.md`](CONCLUSION.md) | the campaign verdict, with its wrong verdicts marked in place and a [lever verdict audit](CONCLUSION.md#lever-verdict-audit) of what refuted each |

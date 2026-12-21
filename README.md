@@ -3,7 +3,8 @@
 > proved me wrong. This fork keeps that conclusion word for word, marks which of its eleven claims
 > survived (seven did), and measures what I had missed: an intrinsic error rate, λ, that makes every
 > improvement cost a search for a passing seed. As of December 2026 the score is 24% lower again,
-> through other people's work, and §8 records how. My findings start at
+> through other people's work, and §8 records how. **The short version of everything here is
+> [nine lessons on optimizing a quantum circuit](docs/lessons.md).** My findings start at
 > [What this fork did, and what it found](#what-this-fork-did-and-what-it-found). Everything between
 > here and there is upstream's description of the challenge.
 >
@@ -313,7 +314,9 @@ moving, and I plan to keep measuring against it and recording what I get wrong.
 Between 2026-08-23 and 2026-12-17 I added nothing to the score and the field took 24.3% off it. I
 synced four times, reproduced the head each time, and read the public note attached to every
 promotion from late October on (68 of them). The full account, with sources for every figure, is
-[`docs/frontier-2026-12-17.md`](docs/frontier-2026-12-17.md). The short version:
+[`docs/frontier-2026-12-17.md`](docs/frontier-2026-12-17.md). The lessons from it and from
+sections 1 to 7, in order of importance and each with its evidence, are in
+[`docs/lessons.md`](docs/lessons.md). The short version:
 
 - **A few structural changes did most of the work.** Of the 40.5 million points gained after
   2026-10-27, twelve promotions account for three quarters. The largest changed the walk's
