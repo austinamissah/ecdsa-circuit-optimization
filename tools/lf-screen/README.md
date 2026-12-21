@@ -1,5 +1,13 @@
 # lf-screen: a classical walk pre-filter for the Leapfrog nonce search
 
+> **No target at upstream `1d3bf2b` (2026-12-17).** This screen reads its recipe from
+> `src/point_add/leapfrog.rs` and `a2_rails.rs`. Both were deleted on 2026-12-06, when the generator
+> was rewritten as a Scheme program (`src/point_add/lsp/leapfrog-gcd.lsp`) with its widths passed as
+> flags in `mod.rs`. The walk has also changed since the last validation here: six shift letters
+> instead of eight, a different record code, 125 ticks. The measurements below are for `0c3a075`
+> and `2120d8a` and are kept as the record of those heads. See
+> [`docs/frontier-2026-12-17.md`](../../docs/frontier-2026-12-17.md).
+
 The circuit is validated on 9,024 inputs derived by hashing its own op stream, and the last 96
 ops are an X tail that cancels itself out. Changing that tail changes no executed gate but does
 change the whole test set, so it works as a free nonce: a circuit passes only if its nonce draws a

@@ -10,8 +10,12 @@ Analyses from the optimization campaign on this reversible secp256k1 point-addit
 > about its own notes 01 to 06. Nothing below has been rewritten to look current: these are the
 > records of what was measured, on the circuit they were measured on.
 >
-> For the construction that ships now, the tooling built for it, and two conclusions of mine that
+> For the ping-pong construction, the tooling built for it, and two conclusions of mine that
 > were wrong, start at [`pingpong-2026-08-23.md`](pingpong-2026-08-23.md).
+>
+> Ping-pong no longer ships either. It was replaced by Skywalk on 2026-09-29 and by Leapfrog on
+> 2026-10-07, and the best score on 2026-12-17 is **874,660,248** at 1,223 qubits. What changed and
+> how the gains were made is in [`frontier-2026-12-17.md`](frontier-2026-12-17.md).
 
 **New here?** The top-level [README](../README.md#what-this-fork-did-and-what-it-found) has the
 short version of what this fork measured and what it got wrong. Project write-up:
@@ -28,11 +32,12 @@ short version of what this fork measured and what it got wrong. Project write-up
 
 Nothing here has moved or been renamed. This is a map over the same paths.
 
-**The findings.** The six documents that carry a result, in the order worth reading them:
+**The findings.** The seven documents that carry a result, in the order worth reading them:
 
 | | |
 |---|---|
-| [`pingpong-2026-08-23.md`](pingpong-2026-08-23.md) | **the circuit that ships now.** The ping-pong construction, the classical pre-filter built to measure it, the corrected search arithmetic, and two retractions |
+| [`frontier-2026-12-17.md`](frontier-2026-12-17.md) | **the field from August to December.** Three construction changes, 68 promotion notes read, where the 24% came from, how λ went from a cap of 19.5 to about 24.7, and fourteen things the improvements have in common |
+| [`pingpong-2026-08-23.md`](pingpong-2026-08-23.md) | **the circuit that shipped from August to September.** The ping-pong construction, the classical pre-filter built to measure it, the corrected search arithmetic, and two retractions |
 | [`CONCLUSION.md`](CONCLUSION.md) | the campaign verdict, with its wrong verdicts marked in place and a [lever verdict audit](CONCLUSION.md#lever-verdict-audit) of what refuted each |
 | [`lambda-6909d15.md`](lambda-6909d15.md) | **λ, the current figure.** λ_total = 20.560 on the current head `6909d15`, and unchanged from `801dd20` across eight accepted submissions |
 | [`syntactic-certification-is-exhausted.md`](syntactic-certification-is-exhausted.md) | the consolidated negative: three ways to certify a dead gate, all closed, each with a passing control |

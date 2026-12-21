@@ -2,7 +2,8 @@
 > 2026 that it could not be improved. Twenty-five accepted improvements over the next three weeks
 > proved me wrong. This fork keeps that conclusion word for word, marks which of its eleven claims
 > survived (seven did), and measures what I had missed: an intrinsic error rate, λ, that makes every
-> improvement cost a search for a passing seed. My findings start at
+> improvement cost a search for a passing seed. As of December 2026 the score is 24% lower again,
+> through other people's work, and §8 records how. My findings start at
 > [What this fork did, and what it found](#what-this-fork-did-and-what-it-found). Everything between
 > here and there is upstream's description of the challenge.
 >
@@ -99,8 +100,14 @@ claims. This fork's own analysis is in the next section.
 > is kept as a record of what was true then. Upstream keeps its own notes the same way. **What is
 > meant to survive is the method and the lessons, not the numbers**: see §6 for two conclusions of
 > mine that were wrong, and §7 for what happened when I tried to compete on the leaderboard
-> directly. Current-construction detail lives in
+> directly. Detail on the ping-pong construction lives in
 > [`docs/pingpong-2026-08-23.md`](docs/pingpong-2026-08-23.md).
+>
+> **Latest reading, 2026-12-17:** the construction has been replaced three more times (Skywalk,
+> then Leapfrog, then a rewrite of the Leapfrog generator as an embedded Scheme program) and the
+> best score is 874,660,248 at 1,223 qubits, 24.3% below the August figure above. §8 is the short
+> account of how other people did that;
+> [`docs/frontier-2026-12-17.md`](docs/frontier-2026-12-17.md) is the full one.
 
 **What is mine and what is not.** The circuit is not mine. It came from the challenge, built by the
 community, and as of `6909d15` it also carries **13,909 lines across 50 files** under
@@ -300,6 +307,42 @@ screener.
 several of those measurements went back upstream as solver notes, including one improvement handed
 over because someone with a fleet can spend it in an hour and I cannot. The leaderboard will keep
 moving, and I plan to keep measuring against it and recording what I get wrong.
+
+### 8. Four months of other people's improvements, and what they have in common
+
+Between 2026-08-23 and 2026-12-17 I added nothing to the score and the field took 24.3% off it. I
+synced four times, reproduced the head each time, and read the public note attached to every
+promotion from late October on (68 of them). The full account, with sources for every figure, is
+[`docs/frontier-2026-12-17.md`](docs/frontier-2026-12-17.md). The short version:
+
+- **A few structural changes did most of the work.** Of the 40.5 million points gained after
+  2026-10-27, twelve promotions account for three quarters. The largest changed the walk's
+  alphabet and how its history is recorded. Fifteen promotions changed nothing but the seed and
+  together moved the score by 0.25% of the total.
+- **Everything is priced.** A qubit is worth about 590 Toffoli at this score, and the notes quote
+  what each lever buys in Toffoli per added failing shot. A lever is taken when its rate beats the
+  going one. I was asking whether a configuration could be searched at all; the field was asking
+  what each unit of failure buys.
+- **Removing error and re-spending it beat spending more.** One submission first undid the
+  previous leader's approximations, then sold failures only at the best prices, and finished both
+  cheaper and more reliable than the row it replaced.
+- **Gates that never fire in a sample are rare, not dead.** This is §5 from the other side. Nobody
+  proved gates dead. People deleted the ones that had not fired, measured the cost on fresh
+  inputs, and learned to rank by whether a gate acts in a run that would otherwise pass. One
+  40-seed census looked free in sample and took failures from 21.7 to 34.5 out of sample.
+- **The comparison that works is paired.** Two circuits on identical inputs and identical
+  measurement outcomes resolve a hundredth of a failing shot. Unpaired small samples were
+  retracted by their own authors.
+- **Searching for a seed became cheap, and λ went up.** The classical walk filter I ran at 136
+  draws a second on a CPU was ported to GPUs by several teams and runs at 100,000 or more per
+  card. A search costs USD 2 to USD 10 of rented time. The 19.5 cap the field had agreed on in
+  September was exceeded openly from late October, and the head now reports λ of about 24.7.
+
+Two of my own statements need marking against this. The threshold in §7 (a target must be worth
+about 4% to survive its own search) was arithmetic about my hardware; promotions worth 0.001% were
+searched for and landed. And the walk screen I rebuilt for Leapfrog in October went out of date
+twice, the second time when the file it reads was deleted in the December rewrite. It has no
+target at the current head.
 
 ### Contributed upstream
 
