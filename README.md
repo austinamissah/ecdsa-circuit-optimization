@@ -31,6 +31,8 @@ checks claims about it, and records how the people who lowered the score did it.
   filters cannot predict them. I traced each one to a single measurement, and found as many shots
   again that pass only because a simulated coin landed the right way, five of them in the
   leaderboard entry itself.
+- **[Where the cost is](docs/cost-map-1d3bf2b.md).** 96% of the gates are in two modular
+  inversions, the same share as in July on a circuit nearly twice the size.
 - **[The solvers' numbers, re-measured](docs/replication-2026-12-21.md).** I rebuilt the last three
   record circuits and checked 23 figures from their authors' notes. 21 hold.
 - **Three findings sent upstream:** a build script that silently discards settings
@@ -383,6 +385,36 @@ searched for and landed. And the walk screen I rebuilt for Leapfrog in October w
 twice, the second time when the file it reads was deleted in the December rewrite. It has no
 target at the current head.
 
+### 9. December 2026: what one laptop could still measure
+
+After §8 I stopped trying to add to the score and measured the current record circuit instead
+(upstream `1d3bf2b`, 1,223 qubits, 874,660,248). Each item below has its own document, data and
+tool in this repository.
+
+- **The failure rate is 23.99 per seed** (256 seeds, 95% interval 23.39 to 24.59), so a passing
+  seed turns up about once in 26 billion. The author's figure is 24.66 ± 0.48
+  ([`docs/frontier-2026-12-17.md`](docs/frontier-2026-12-17.md#λ-and-the-cap)).
+- **Every phase-only failure traces to one measurement.** About 5.6 shots per seed give the right
+  answer and fail the phase check. Each comes from a single measurement at a truncated
+  comparison, and 5.0 more shots per seed carry the same fault and pass because a simulated coin
+  landed the other way. The record entry itself has five of those
+  ([`docs/phase-failures-1d3bf2b.md`](docs/phase-failures-1d3bf2b.md)).
+- **21 of 23 published figures hold.** I rebuilt the last three record circuits and re-measured
+  what their authors reported. The scores and file checksums match exactly. One figure, a
+  phase-failure rate, measures twice what its note says
+  ([`docs/replication-2026-12-21.md`](docs/replication-2026-12-21.md)).
+- **96% of the cost is still the two inversions,** and 73% is the two passes that carry a 256-bit
+  value through them ([`docs/cost-map-1d3bf2b.md`](docs/cost-map-1d3bf2b.md)).
+- **Five of the lessons can be checked exactly on a toy circuit** of 45 wires, small enough to
+  try on every input ([`toy/`](toy/README.md)).
+- **A forecast of the final score** is on record, to be graded after the contest closes on
+  2026-12-31 ([`docs/forecast-2026-12-21.md`](docs/forecast-2026-12-21.md)).
+
+None of this lowers the score. Two of the findings are leads for someone who can search for
+seeds: two measurement sites that fail sixty times more often than their neighbors, and the
+observation that the simulator's coins sit at fixed positions, which would let a seed filter
+predict phase failures. Both are untested.
+
 ### Contributed upstream
 
 Three of the findings above went back to the challenge repository instead of staying in this fork.
@@ -610,7 +642,8 @@ the score from `./benchmark.sh`, and the λ figures from the raw per-trial data 
 their sources; see `docs/quantum-inversion-frontier-research.md` for where each one
 came from. Where a claim is an inference rather than a measurement, the documents say so. The
 screening tools in [`tools/`](tools/) that those measurements were taken with are themselves
-validated end to end against the official harness, and `cargo test --bin pp_screen` runs the
+validated end to end against the official harness ([`tools/README.md`](tools/README.md) lists them
+and what each is checked against), and `cargo test --bin pp_screen` runs the
 ping-pong screen's self-checks and unit tests; see
 [`tools/pp-screen/README.md`](tools/pp-screen/README.md#validation).
 

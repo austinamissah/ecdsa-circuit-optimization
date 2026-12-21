@@ -70,6 +70,9 @@ version, the surviving fraction was 176 of 340, then 27 of 340, then 12 of 151.
 inversions ([`cost-map-1d3bf2b.md`](cost-map-1d3bf2b.md)), so that loop is the only place a new
 idea can pay much.
 
+*On the toy circuit:* swapping the adder cuts the score 49.8%, and three kinds of tuning together
+cut about 20% ([`toy/`](../toy/README.md)).
+
 ## 2. Give every resource a price in one currency
 
 The score is a product, so its two factors can be converted into each other. At 1,223 qubits and
@@ -87,6 +90,9 @@ rate beat the going one.
 
 This is the method I missed. I had asked, of each idea, "is this possible on my hardware?" The
 useful question was "what does one unit of this cost, and what does it buy?"
+
+*On the toy circuit:* one change adds 128 Toffoli and still improves the score, because it frees
+9 wires worth 16.3 Toffoli each.
 
 ## 3. Treat error as a budget, and spend it where it pays most
 
@@ -110,6 +116,9 @@ budget, and the question is where to spend it.
 
 My measurement at the current head is λ = 23.99 (256 seeds, 95% interval 23.39 to 24.59), so a
 passing seed turns up about once in 26 billion.
+
+*On the toy circuit:* the e^λ law holds to within sampling error over 300 real searches, and
+saving the same gates step by step instead of uniformly cuts the failures by 40% or more.
 
 ## 4. "Never seen" is not "never happens"
 
@@ -136,6 +145,9 @@ bought 140 Toffoli for about one failing shot. Ranked by how often a gate change
 would otherwise have passed**, a list bought 258 Toffoli while failures went slightly down. A gate
 that only fires on runs already failing for another reason costs nothing to remove.
 
+*On the toy circuit:* exactly 90 gates are dead, provably. After 256 samples, 99 look dead, and
+deleting all 99 makes the circuit fail 6.7 of every 256 test inputs.
+
 ## 5. Compare on identical inputs, judge on unseen ones
 
 Two rules of measurement separated the results that held up from the ones their authors retracted.
@@ -154,6 +166,9 @@ My own worst error belongs here. I estimated λ from eight seeds, put the estima
 published a search time of 25 to 37 days. Sixty seeds gave about 107 hours. The arithmetic was
 right. A small sample pushed through an exponential was wrong by a factor of six to eight, and in
 the direction that abandons a workable plan. Checking took two minutes of computing.
+
+*On the toy circuit:* a paired comparison is 2.7 times tighter than an unpaired one on the same
+number of inputs.
 
 ## 6. A negative result covers only what was tried
 
@@ -187,6 +202,9 @@ opposite directions.
 - One submission **added 417** gates as written and removed 748 executed, by measuring helper
   qubits away and repairing them only on the outcome that needs it.
 - A solver who tracked both found the executed count moves by about half of the written change.
+  I re-measured that case and got 0.53 ([`replication-2026-12-21.md`](replication-2026-12-21.md)).
+- In the current circuit the share of written gates that actually run varies by stage, from
+  90.5% to 100% ([`cost-map-1d3bf2b.md`](cost-map-1d3bf2b.md)).
 
 The written count is easy to read off a file. The executed count needs a simulation. Every solver
 who optimized the easy number was eventually corrected by the real one.
