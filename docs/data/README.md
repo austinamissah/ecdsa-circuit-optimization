@@ -203,3 +203,14 @@ by [`../../tools/lam-shots/lamshots.rs`](../../tools/lam-shots/lamshots.rs). Col
 by kind (`wrong`, `phase`, `anc`, and `union` for any of them), the same by 64-shot batch
 (`b_` prefix), and average executed Toffoli. The mean of `union` is the λ = 23.99 reported in
 [`../frontier-2026-12-17.md`](../frontier-2026-12-17.md#λ-and-the-cap).
+
+## `phase-trace-1d3bf2b-128-nonces.tsv`, `.log` and `phase-trace-1d3bf2b-repair-sites.tsv`
+
+Output of [`../../tools/phase-trace/phasetrace.rs`](../../tools/phase-trace/phasetrace.rs) at
+upstream `1d3bf2b`, for the shipped nonce 1586286089029 and nonces 777001 to 777128. The first
+file has one row per candidate measurement: `coin` is the simulated outcome in the real run,
+`found_by` says which bisection found it, `flip_phase` = 1 means flipping that one outcome changes
+the shot's phase bit, and `flip_wrong` = 1 means it changes whether the output is right. The `.log`
+holds the per-nonce control lines. The third file lists every measurement in the circuit that is
+immediately followed by a conditional block, with the block's Toffoli count. Analysis:
+[`../phase-failures-1d3bf2b.md`](../phase-failures-1d3bf2b.md).

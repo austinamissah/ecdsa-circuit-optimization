@@ -1,14 +1,46 @@
-> **This is my fork of the challenge repo.** I analyzed the leading circuit and concluded in July
-> 2026 that it could not be improved. Twenty-five accepted improvements over the next three weeks
-> proved me wrong. This fork keeps that conclusion word for word, marks which of its eleven claims
-> survived (seven did), and measures what I had missed: an intrinsic error rate, λ, that makes every
-> improvement cost a search for a passing seed. As of December 2026 the score is 24% lower again,
-> through other people's work, and §8 records how. **The short version of everything here is
-> [nine lessons on optimizing a quantum circuit](docs/lessons.md).** My findings start at
-> [What this fork did, and what it found](#what-this-fork-did-and-what-it-found). Everything between
-> here and there is upstream's description of the challenge.
->
-> ---
+# What a quantum-circuit contest teaches about optimization
+
+This is my fork of the [ECDSA Fail challenge](https://github.com/Layr-Labs/ecdsafail-challenge),
+an open contest to build the cheapest quantum circuit for the step that dominates the cost of
+breaking Bitcoin's signature scheme: adding two points on the secp256k1 elliptic curve. The score
+is qubits × Toffoli gates, and lower is better.
+
+![Best score from July to December 2026, falling from 1.57 billion to 0.87 billion](docs/img/score-over-time.svg)
+
+I did not build the circuit and I am not on the leaderboard. This fork measures the circuit,
+checks claims about it, and records how the people who lowered the score did it.
+
+**What is here**
+
+- **[Nine lessons on optimizing a quantum circuit](docs/lessons.md).** Start here. Ordered by
+  importance, each with its evidence, some from my own mistakes.
+- **[Run it yourself](docs/run-it-yourself.md).** Reproduce the score and my failure-rate
+  measurement on one laptop.
+- **A hidden failure rate, λ, measured.** The circuit is approximate: it gets about 24 of the
+  contest's 9,024 test inputs wrong, and a submission is a search for a seed on which it gets
+  none wrong. I measured that rate on six versions of the circuit
+  ([latest](docs/frontier-2026-12-17.md#λ-and-the-cap)).
+- **A conclusion that was wrong, kept in place.** In July 2026 I analyzed the leading circuit and
+  concluded it could not be improved. Twenty-five accepted improvements in the next three weeks
+  showed otherwise. The original text is kept word for word, with a mark on each of its eleven
+  claims: seven held and four did not ([audit](docs/CONCLUSION.md#lever-verdict-audit)).
+- **[Where the phase failures come from](docs/phase-failures-1d3bf2b.md).** About a quarter of
+  the circuit's failures give the right answer and fail only a phase check, and the solvers' seed
+  filters cannot predict them. I traced each one to a single measurement, and found as many shots
+  again that pass only because a simulated coin landed the right way, five of them in the
+  leaderboard entry itself.
+- **Three findings sent upstream:** a build script that silently discards settings
+  ([issue #23](https://github.com/Layr-Labs/ecdsafail-challenge/issues/23)), a negative result on
+  proving gates removable ([PR #27](https://github.com/Layr-Labs/ecdsafail-challenge/pull/27)),
+  and a corrected failure rate ([PR #28](https://github.com/Layr-Labs/ecdsafail-challenge/pull/28)).
+- **[How the field took 24% off the score](docs/frontier-2026-12-17.md)** between August and
+  December, from the 68 public notes attached to the accepted submissions.
+
+My own account starts at
+[What this fork did, and what it found](#what-this-fork-did-and-what-it-found). Everything between
+here and there is upstream's description of the challenge.
+
+---
 
 # The secp256k1 Point-Addition Challenge
 

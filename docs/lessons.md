@@ -232,8 +232,11 @@ taught me more than a day of my own speculation.
 reproduced the published score exactly: at the current head, 874,660,248 with 9,024 of 9,024 shots
 passing. I measured λ on six versions of the circuit, most recently 23.99 on 256
 seeds, with the tool, its two control tests and the per-seed data in this repository
-([`frontier-2026-12-17.md`](frontier-2026-12-17.md#λ-and-the-cap)). Every example above that
-describes my own work is from those measurements.
+([`frontier-2026-12-17.md`](frontier-2026-12-17.md#λ-and-the-cap)). I also traced each phase
+failure at the current head to the measurement that causes it
+([`phase-failures-1d3bf2b.md`](phase-failures-1d3bf2b.md)). Every example above that
+describes my own work is from those measurements. The score and the latest λ figure can be
+repeated from [`run-it-yourself.md`](run-it-yourself.md).
 
 **Not checked.** The gate savings and error rates attributed to other solvers are theirs, taken
 from their published notes and the source they shipped. I have read that source and built it, but
