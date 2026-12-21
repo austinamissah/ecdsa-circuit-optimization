@@ -214,3 +214,11 @@ the shot's phase bit, and `flip_wrong` = 1 means it changes whether the output i
 holds the per-nonce control lines. The third file lists every measurement in the circuit that is
 immediately followed by a conditional block, with the block's Toffoli count. Analysis:
 [`../phase-failures-1d3bf2b.md`](../phase-failures-1d3bf2b.md).
+
+## `lambda-50481ef5-128-nonces.tsv`, `lambda-104b3f2d-64-nonces.tsv`, `phase-trace-50481ef5-64-nonces.tsv` and `.log`
+
+The same two tools run on the two record circuits before `1d3bf2b`: upstream `50481ef5`
+(submission `9c687fb`) and `104b3f2d` (submission `474bacf`), each built from its commit with the
+stock `./benchmark.sh`. The first file includes that circuit's shipped nonce,
+277626701010719, as a control. Columns as in the `1d3bf2b` files above. Analysis:
+[`../replication-2026-12-21.md`](../replication-2026-12-21.md).

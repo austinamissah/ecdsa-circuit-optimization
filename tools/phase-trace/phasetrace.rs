@@ -10,7 +10,7 @@
 //! `--describe` prints, for each measurement, the gates that last wrote its qubit and the later
 //! gates conditioned on its outcome bit, one summary row per measurement.
 //!
-//! Two environment switches: `PT_SCAN=1` lists every measurement immediately followed by a
+//! Three environment switches: `PT_COUNT=1` counts the gates of each kind as written; `PT_SCAN=1` lists every measurement immediately followed by a
 //! conditional block, with the block's Toffoli count; `PT_DUMP=1` with two op indexes prints the
 //! ops between them.
 //!
@@ -221,6 +221,27 @@ fn main() {
     let n_r = meas.iter().filter(|&&i| prefix[i as usize].kind == OperationType::R).count();
     eprintln!("ops={} qubits={} bits={} measurements={} (Hmr {}, R {})", total, nq, nb, m, m - n_r, n_r);
 
+    if std::env::var("PT_COUNT").is_ok() {
+        // Gate counts as written in the stream: kind, total, how many sit under a classical condition
+        // (their own or an enclosing block's).
+        let mut tot = std::collections::BTreeMap::<String, (u64, u64)>::new();
+        let mut depth = 0i64;
+        for o in prefix.iter().chain(base_tail.iter()) {
+            match o.kind {
+                OperationType::PushCondition => depth += 1,
+                OperationType::PopCondition => depth -= 1,
+                _ => {}
+            }
+            let e = tot.entry(format!("{:?}", o.kind)).or_default();
+            e.0 += 1;
+            e.1 += (depth > 0 || o.c_condition != NO_BIT) as u64;
+        }
+        println!("kind\tcount\tconditioned");
+        for (k, (n, c)) in &tot {
+            println!("{k}\t{n}\t{c}");
+        }
+        return;
+    }
     if std::env::var("PT_SCAN").is_ok() {
         // Every measurement whose outcome bit opens a conditional block within the next two ops:
         // op index, qubit, Toffoli count inside the block.

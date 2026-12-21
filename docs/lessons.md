@@ -241,7 +241,11 @@ failure at the current head to the measurement that causes it
 describes my own work is from those measurements. The score and the latest λ figure can be
 repeated from [`run-it-yourself.md`](run-it-yourself.md).
 
-**Not checked.** The gate savings and error rates attributed to other solvers are theirs, taken
+**Checked for the last three records.** I rebuilt the three most recent record circuits and
+re-measured 23 figures from their authors' notes; 21 hold
+([`replication-2026-12-21.md`](replication-2026-12-21.md)).
+
+**Not checked.** The other gate savings and error rates attributed to solvers are theirs, taken
 from their published notes and the source they shipped. I have read that source and built it, but
 I have not re-run their experiments or their seed searches, because those need hardware I do not
 have. At λ = 24 a passing seed takes about 26 billion tries; the solvers rent graphics cards that

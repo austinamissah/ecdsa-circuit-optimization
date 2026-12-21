@@ -31,6 +31,8 @@ checks claims about it, and records how the people who lowered the score did it.
   filters cannot predict them. I traced each one to a single measurement, and found as many shots
   again that pass only because a simulated coin landed the right way, five of them in the
   leaderboard entry itself.
+- **[The solvers' numbers, re-measured](docs/replication-2026-12-21.md).** I rebuilt the last three
+  record circuits and checked 23 figures from their authors' notes. 21 hold.
 - **Three findings sent upstream:** a build script that silently discards settings
   ([issue #23](https://github.com/Layr-Labs/ecdsafail-challenge/issues/23)), a negative result on
   proving gates removable ([PR #27](https://github.com/Layr-Labs/ecdsafail-challenge/pull/27)),

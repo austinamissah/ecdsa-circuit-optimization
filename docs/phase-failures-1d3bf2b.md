@@ -106,6 +106,13 @@ where these comparisons leave their result.
 the same size as their neighbors', so the difference is in what they compare, which I have not
 identified in the generator's source.
 
+## The previous record circuit
+
+The same trace on the circuit this one replaced (upstream `50481ef`, 64 seeds) finds 7.2
+phase-only failures per seed against 5.6 here, with 56% of the faults on that circuit's two
+highest wires and one site hit 41 times. Details are in
+[`replication-2026-12-21.md`](replication-2026-12-21.md).
+
 ## What this suggests, untested
 
 These follow from the measurements and from reading the simulator. I have not built or run either.
