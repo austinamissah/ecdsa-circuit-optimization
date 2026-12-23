@@ -1,4 +1,4 @@
-"""Plan repeated-product leases from a gates.py census and a busy.rs segment dump.
+"""Plan repeated-product leases from a gates.rs census and a busy.rs segment dump.
 
 A lease holds an AND product on a spare wire h from its first computation (the producer, a CCX whose target gets
 the product by CX from h) through later CCXs with the same product (consumers, each replaced by CX from h); after

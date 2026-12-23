@@ -84,9 +84,5 @@ paydump --ops old.bin --ops new.bin
 
 Each file's opening comment lists its other flags.
 
-Two gaps in that pipeline:
-
-- `anf_check.py` reads `body.raw`, an uncompressed dump of the stream with 56 bytes per op. No
-  tool in this folder writes that file.
-- The comment at the top of `plan_leases.py` names a `gates.py` census. The census tool here is
-  `gates.rs`.
+One gap in that pipeline: `anf_check.py` reads `body.raw`, an uncompressed dump of the stream with
+56 bytes per op, and no tool in this folder writes that file.
