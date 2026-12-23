@@ -44,7 +44,7 @@ and untouched from the producer through the last consumer.
 | `paydump.rs` | per-shot correctness of one or two streams with the harness's own simulator, phase included, each batch run several times with fresh measurement randomness |
 | `rdirty.rs` | for chosen shots, lists the ops that reset or measure a wire holding 1 |
 | `candidates-0c3a075.tsv` | 14 leases on the `0c3a075` stream: producer op, consumer op, wire |
-| `held_products.rs.draft` | a generator pass that applies those 14 leases (one row appears twice in its table); never wired in |
+| `held_products.rs.draft` | a generator pass that applies those 14 leases; never wired in |
 | `held_products.rs.held11` | a later version with 11 leases and an erase flag per row; never wired in |
 
 Both drafts refuse to run on any other stream: they assert an input of 17,891,805 ops and its
