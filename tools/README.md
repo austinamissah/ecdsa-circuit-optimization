@@ -23,7 +23,7 @@ record of what they measured, and none runs against the current head.
 
 | tool | circuit | what it did |
 |---|---|---|
-| [`stream-alloc/`](stream-alloc/) | Leapfrog at `0c3a075`, October 2026 | reads a finished `ops.bin`: which wires sit idle, which Toffoli gates repeat an earlier product, and a plan for holding those products on idle wires; includes two unbuilt drafts and has no README; not tried on the current head |
+| [`stream-alloc/`](stream-alloc/README.md) | Leapfrog at `0c3a075`, October 2026 | reads a finished `ops.bin`: which wires sit idle, which Toffoli gates repeat an earlier product, and a plan for holding those products on idle wires; includes two unbuilt drafts; not tried on the current head |
 | [`lf-screen/`](lf-screen/README.md) | Leapfrog, October 2026 | classical model of the two walks, to reject a failing seed in milliseconds |
 | [`pp-screen/`](pp-screen/README.md) | ping-pong, August 2026 | the same idea for the ping-pong division |
 | [`lam-screen/`](lam-screen/README.md) | trailmix/dialog, August 2026 | a faster failure counter, 14 times the harness |
