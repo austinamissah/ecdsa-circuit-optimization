@@ -1,4 +1,4 @@
-// Shared by busy.rs and gates.rs: ops.bin loader, secp256k1, and a bitsliced classical simulator of the op stream
+// Shared by ab.rs, busy.rs, gates.rs, leases.rs, paydump.rs and rdirty.rs: ops.bin loader, secp256k1, and a bitsliced classical simulator of the op stream
 // with the harness's semantics (src/sim.rs) minus the phase, which no analysis here reads.
 // Pulled in with include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tools/stream-alloc/common.rs")).
 
