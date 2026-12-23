@@ -39,9 +39,9 @@ No seed in the file has a zero there, which is why finding a passing seed needs 
 python3 tools/score-chart/chart.py
 ```
 
-Expected output:
+Expected output ends with:
 `docs/img/score-over-time.svg: 329 promotions from 2026-07-01, 1571592960 to 874660248 (44.3% lower)`.
-`git status` should then show no change to the image.
+`git status` should then show no change to the image or to its phone-width copy, `score-over-time-narrow.svg`.
 
 ## 3. Build the circuit and reproduce the leaderboard score (about 15 minutes)
 
