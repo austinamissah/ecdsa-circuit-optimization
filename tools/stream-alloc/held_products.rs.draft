@@ -1,0 +1,51 @@
+// DRAFT for src/point_add/held_products.rs (not built from here). Wiring in mod.rs, after zero_product::run:
+//     ops = held_products::run(ops);
+// and at the bottom: mod held_products;
+//
+// Repeated AND products held in idle wires, with measured cleanup and phase repair (the retained_products form).
+// Each row: producer op, consumer op, held wire, producer (c2, c1, t), consumer (c2, c1, t). The producer's product
+// goes to the held wire and is copied to its target; the consumer becomes a copy from the held wire, which is then
+// erased by an X measurement with a CZ on the consumer's controls conditioned on the outcome.
+use crate::circuit::{Op,OperationType as K,QubitId};
+use sha3::{Digest,Sha3_256};
+const LEASES:&[[u64;9]]=&[[102409,107163,1040,745,746,5,5,745,814],
+[116985,121739,1045,746,814,1044,6,746,1043],
+[116989,121743,1046,5,6,748,748,5,809],
+[125312,126208,795,5,6,1047,809,814,1060],
+[131586,136336,1050,814,5,1048,809,814,1047],
+[131590,136340,1051,6,809,1049,749,6,1048],
+[139907,140809,790,6,809,1051,748,5,1065],
+[175314,179984,1054,809,748,1052,798,809,1051],
+[204111,208727,1054,809,748,1053,798,809,1052],
+[330137,334457,1051,814,5,809,809,814,6],
+[5339410,5342060,680,721,820,712,792,44,203],
+[10463443,10466506,897,870,1218,1212,861,1218,1212],
+[14243662,14247278,558,258,724,616,724,258,215],
+[15052989,15056028,558,257,1117,147,1117,257,1102]];
+/// Classical bit for the erase measurements (one past the stream's bits; each use is written and read at once).
+const BIT:u64=54996;
+fn cx(q:u64,t:u64)->Op{let mut o=Op::empty();o.kind=K::CX;o.q_control1=QubitId(q);o.q_target=QubitId(t);o}
+fn hmr(q:u64)->Op{let mut o=Op::empty();o.kind=K::Hmr;o.q_target=QubitId(q);o.c_target.0=BIT;o}
+pub(super) fn run(ops:Vec<Op>)->Vec<Op>{
+ assert_eq!(ops.len(),17891805,"held product input count");
+ let mut h=Sha3_256::new();for o in &ops{h.update((o.kind as u32).to_le_bytes());h.update([0u8;4]);for v in [o.q_control2.0,o.q_control1.0,o.q_target.0,o.c_target.0,o.c_condition.0,o.r_target.0]{h.update(v.to_le_bytes());}}
+ assert_eq!(format!("{:x}",h.finalize()),"69cccb0d305ba05b8978f3c9ce89e157b6ea1a04de9211a03c52418c3810d772","held product input hash");
+ let mut prod=std::collections::HashMap::new();let mut cons=std::collections::HashMap::new();
+ for s in LEASES{prod.insert(s[0],*s);cons.insert(s[1],*s);}
+ let mut out=Vec::with_capacity(ops.len()+LEASES.len()*3);let mut used=0usize;
+ for (i,o) in ops.into_iter().enumerate(){
+  let i=i as u64;
+  if let Some(s)=prod.get(&i){
+   assert!(o.kind==K::CCX&&o.c_condition==crate::circuit::NO_BIT&&o.q_control2.0==s[3]&&o.q_control1.0==s[4]&&o.q_target.0==s[5]);
+   let mut fill=o;fill.q_target=QubitId(s[2]);out.push(fill);out.push(cx(s[2],s[5]));used+=1;
+  }else if let Some(s)=cons.get(&i){
+   assert!(o.kind==K::CCX&&o.c_condition==crate::circuit::NO_BIT&&o.q_control2.0==s[6]&&o.q_control1.0==s[7]&&o.q_target.0==s[8]);
+   out.push(cx(s[2],s[8]));
+   out.push(hmr(s[2]));
+   {let mut z=Op::empty();z.kind=K::CZ;z.q_control1=QubitId(s[6]);z.q_target=QubitId(s[7]);z.c_condition.0=BIT;out.push(z);}
+   used+=1;
+  }else{out.push(o);}
+ }
+ assert_eq!(used,2*LEASES.len(),"held product lease activation");
+ out
+}
