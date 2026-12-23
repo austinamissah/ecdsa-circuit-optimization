@@ -5,6 +5,9 @@
 > so they do not depend on the Leapfrog source that was deleted on 2026-12-06. Whether they still
 > build against the current `quantum_ecc` crate has not been checked. The candidate list and the
 > two drafts name op indices and wires of the `0c3a075` stream and apply to no other.
+>
+> One file is newer. `body.rs` was added on 2026-12-23 and was run once, on an `ops.bin` built at
+> upstream `1d3bf2b`.
 
 The score is Toffoli count times qubit count, and the scorer takes the qubit count as the highest
 wire id plus one. These tools ask two questions of a finished op stream. Which wires sit at |0>
@@ -34,11 +37,12 @@ and untouched from the producer through the last consumer.
 
 | file | what it does |
 |---|---|
-| `common.rs` | shared by the six Rust tools through `include!`: the `ops.bin` loader, secp256k1, and a bitsliced classical simulator with the harness's semantics minus the phase, 512 shots per batch |
+| `common.rs` | shared by the six October Rust tools through `include!`: the `ops.bin` loader, secp256k1, and a bitsliced classical simulator with the harness's semantics minus the phase, 512 shots per batch |
 | `busy.rs` | splits each wire's timeline into busy segments and idle-zero gaps on random shots, and reports the largest number of wires busy at once |
 | `gates.rs` | a census of every CCX and CCZ on random shots: whether it fires, which controls it needs, its mean executed count, and a hash of its product over all shots |
 | `plan_leases.py` | groups gates by product hash and assigns each group an idle wire from the `busy.rs` output; prints one lease per line |
 | `leases.rs` | checks a lease plan against the stream: the wire is untouched and zero at the producer, and each consumer's product equals the producer's on every shot |
+| `body.rs` | writes the op stream of `ops.bin` uncompressed, 56 bytes per op, which is the `body.raw` file `anf_check.py` reads; checks the header and the byte count |
 | `anf_check.py` | tries to prove two products equal symbolically, over GF(2), for every value of every wire and bit |
 | `ab.rs` | runs two streams on the same random inputs and counts shots whose final wire values differ; also checks the output against the true sum |
 | `paydump.rs` | per-shot correctness of one or two streams with the harness's own simulator, phase included, each batch run several times with fresh measurement randomness |
@@ -77,6 +81,7 @@ busy  --ops ops.bin --out busy.tsv
 gates --ops ops.bin --out gates.tsv
 python3 tools/stream-alloc/plan_leases.py gates.tsv busy.tsv <qubits> > leases.tsv
 leases --ops ops.bin --plan leases.tsv
+body  --ops ops.bin --out body.raw
 python3 tools/stream-alloc/anf_check.py body.raw leases.tsv
 ab --a old.bin --b new.bin
 paydump --ops old.bin --ops new.bin
@@ -84,5 +89,6 @@ paydump --ops old.bin --ops new.bin
 
 Each file's opening comment lists its other flags.
 
-One gap in that pipeline: `anf_check.py` reads `body.raw`, an uncompressed dump of the stream with
-56 bytes per op, and no tool in this folder writes that file.
+`body.raw` is large: 56 bytes per op, 571 MB for the 10,197,450 ops of the stream at `1d3bf2b`.
+On that stream the output of `body.rs` was byte-identical to decompressing the file by hand
+(`tail -c +17 ops.bin | zstd -d --long=27`), and `anf_check.py` read it and returned verdicts.
