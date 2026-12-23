@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 398" width="360" height="398" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" role="img" aria-label="Executed Toffoli gates by stage of the circuit: the two inversions take 96 percent">
+<rect width="360" height="398" fill="#ffffff"/>
+<text x="12" y="26" font-size="17" font-weight="600" fill="#191919">Where the 715,176 Toffoli gates</text>
+<text x="12" y="48" font-size="17" font-weight="600" fill="#191919">are executed</text>
+<text x="12" y="68" font-size="12.5" fill="#666666">Average per shot at upstream 1d3bf2b, by stage,</text>
+<text x="12" y="84" font-size="12.5" fill="#666666">in circuit order. The two inversions take 96%.</text>
+<text x="12" y="112" font-size="12.5" fill="#191919">Inversion 1: walk forward,</text>
+<text x="12" y="127" font-size="12.5" fill="#191919">applying each step to a 256-bit value</text>
+<path d="M12,133 h220.2 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-220.2 z" fill="#257de0"/>
+<text x="244.2" y="147" font-size="12.5" font-weight="600" fill="#191919">259,792<tspan font-weight="400" fill="#666666">  36.3%</tspan></text>
+<text x="12" y="171" font-size="12.5" fill="#191919">Inversion 1: walk undone</text>
+<path d="M12,177 h66.4 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-66.4 z" fill="#257de0"/>
+<text x="90.4" y="191" font-size="12.5" font-weight="600" fill="#191919">81,602<tspan font-weight="400" fill="#666666">  11.4%</tspan></text>
+<text x="12" y="215" font-size="12.5" fill="#191919">Squaring</text>
+<path d="M12,221 h19.4 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-19.4 z" fill="#257de0"/>
+<text x="43.4" y="235" font-size="12.5" font-weight="600" fill="#191919">27,158<tspan font-weight="400" fill="#666666">  3.8%</tspan></text>
+<text x="12" y="259" font-size="12.5" fill="#191919">Inversion 2: walk forward</text>
+<path d="M12,265 h67.8 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-67.8 z" fill="#257de0"/>
+<text x="91.8" y="279" font-size="12.5" font-weight="600" fill="#191919">83,161<tspan font-weight="400" fill="#666666">  11.6%</tspan></text>
+<text x="12" y="303" font-size="12.5" fill="#191919">Inversion 2: walk undone,</text>
+<text x="12" y="318" font-size="12.5" fill="#191919">applying each step to a 256-bit value</text>
+<path d="M12,324 h222.0 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-222.0 z" fill="#257de0"/>
+<text x="246.0" y="338" font-size="12.5" font-weight="600" fill="#191919">261,850<tspan font-weight="400" fill="#666666">  36.6%</tspan></text>
+<text x="12" y="362" font-size="12.5" fill="#191919">Coordinate arithmetic, three places</text>
+<rect x="12" y="368" width="2.0" height="18" fill="#257de0"/>
+<text x="22.0" y="382" font-size="12.5" font-weight="600" fill="#191919">1,613<tspan font-weight="400" fill="#666666">  0.2%</tspan></text>
+</svg>
